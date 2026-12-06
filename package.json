@@ -1,0 +1,18 @@
+{
+  "name": "runakrc",
+  "version": "1.0.0",
+  "description": "RunakRC - 3D arcade street racing and drifting game",
+  "private": true,
+  "scripts": {
+    "bundle": "node scripts/bundle-three.mjs",
+    "sync": "npm run bundle && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "three": "0.160.0"
+  }
+}
