@@ -138,7 +138,7 @@ table.res tr.me{color:#2de2ff;font-weight:900}
 #boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0a0716;z-index:50;font-weight:800;letter-spacing:.2em;font-style:italic}
 #muteBtn{position:fixed;left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));z-index:15;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.4);padding:0}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div id="boot">LOADING RUNAK RC…</div>
@@ -222,6 +222,7 @@ table.res tr.me{color:#2de2ff;font-weight:900}
 <script>setTimeout(function(){if(!window.__runakReady){var b=document.getElementById('boot');if(b)b.textContent='Could not load Three.js. Check your connection.';}},9000);</script>
 <script type="module">
 import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 /* ============ helpers ============ */
 const $=id=>document.getElementById(id);
@@ -336,7 +337,31 @@ function glowTexture(){const c=document.createElement('canvas');c.width=c.height
  const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.4,'rgba(255,255,255,.45)');gr.addColorStop(1,'rgba(255,255,255,0)');
  g.fillStyle=gr;g.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
 const GLOW=glowTexture();
-function disposeObj(o){o.traverse(c=>{if(c.geometry)c.geometry.dispose();if(c.material){(Array.isArray(c.material)?c.material:[c.material]).forEach(m=>{['map','emissiveMap'].forEach(k=>{if(m[k]&&m[k]!==GLOW)m[k].dispose();});m.dispose();});}});}
+function disposeObj(o){o.traverse(c=>{if(c.userData&&c.userData.shared)return;if(c.geometry)c.geometry.dispose();if(c.material){(Array.isArray(c.material)?c.material:[c.material]).forEach(m=>{['map','emissiveMap'].forEach(k=>{if(m[k]&&m[k]!==GLOW)m[k].dispose();});m.dispose();});}});}
+/* ============ optional GLB models (www/models/manifest.json) ============ */
+const modelCache=new Map(),bModels=[];let credits=[];
+const gltfLoader=new GLTFLoader();
+function normalizeModel(root,targetLen){
+ const wrap=new THREE.Group();wrap.add(root);
+ let box=new THREE.Box3().setFromObject(root),sz=box.getSize(new THREE.Vector3());
+ if(sz.x>sz.z){root.rotation.y=Math.PI/2;wrap.updateMatrixWorld(true);box=new THREE.Box3().setFromObject(wrap);sz=box.getSize(new THREE.Vector3());}
+ const k=targetLen/Math.max(sz.z,.001);root.scale.multiplyScalar(k);wrap.updateMatrixWorld(true);
+ box=new THREE.Box3().setFromObject(wrap);const c=box.getCenter(new THREE.Vector3());
+ root.position.set(root.position.x-c.x,root.position.y-box.min.y,root.position.z-c.z);
+ return wrap;
+}
+function markShared(o){o.traverse(c=>{c.userData=c.userData||{};c.userData.shared=true;});}
+async function loadModels(){
+ let man;try{const r=await fetch('models/manifest.json');if(!r.ok)return;man=await r.json();}catch(e){return;}
+ credits=man.credits||[];
+ const jobs=[];
+ Object.entries(man.cars||{}).forEach(([i,f])=>{const d=CARS[+i];if(!d)return;
+  jobs.push(gltfLoader.loadAsync('models/'+f).then(g=>{modelCache.set(d,normalizeModel(g.scene,d.L));}).catch(e=>console.warn('car model failed',f,e)));});
+ (man.buildings||[]).forEach(f=>jobs.push(gltfLoader.loadAsync('models/'+f).then(g=>{bModels.push(g.scene);}).catch(e=>console.warn('building model failed',f,e))));
+ await Promise.all(jobs);
+ if(modelCache.size&&isMenu()&&typeof rebuildGarageCar==='function')rebuildGarageCar();
+ curTrack=-1;
+}
 
 /* ============ car model ============ */
 function buildRim(style,wr,rimM,dark){
@@ -438,7 +463,15 @@ function buildCar(def,look){
  body.add(flames);
  const glowM=new THREE.MeshBasicMaterial({color:look.neon,transparent:true,opacity:.3,blending:THREE.AdditiveBlending,depthWrite:false});
  const gl=new THREE.Mesh(new THREE.PlaneGeometry(W*1.25,L).rotateX(-Math.PI/2),glowM);gl.position.y=.06;g.add(gl);
- g.userData={body,wheels,paint,rimM,spoiler:sp,flames,fo,fi,def};
+ const gm=modelCache.get(def);
+ if(gm){
+  body.children.forEach(c=>{if(c!==flames)c.visible=false;});
+  const inst=gm.clone(true);
+  inst.traverse(c=>{if(c.isMesh){c.userData.shared=true;
+   if(c.material&&/body|paint|carpaint|exterior/i.test(c.material.name||'')){c.material=c.material.clone();c.material.color.set(look.paint);}}});
+  body.add(inst);
+ }
+ g.userData={body,wheels,paint,rimM,spoiler:sp,flames,fo,fi,def,glb:!!gm};
  return g;
 }
 const aiLook=()=>({paint:pick(PAINTS),rim:pick(RIMS),spoiler:Math.random()<.5,wheel:rint(5),stripe:rint(5),stripeCol:pick(PAINTS),sticker:rint(7),stickerCol:'#ffffff',neon:pick(NEONS)});
@@ -525,6 +558,13 @@ function buildTrack(group,T){
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t;}
  const bMats=th.bldg.map(col=>{const t=winTex();return new THREE.MeshStandardMaterial({color:col,map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:th.winE,roughness:.8});});
  function addBuilding(x,z,w,h,d,rot){
+  if(bModels.length&&srand()<.8){
+   const src=bModels[Math.floor(srand()*bModels.length)],inst=src.clone(true);inst.traverse(c=>{if(c.isMesh)c.userData.shared=true;});
+   const wr=new THREE.Group();wr.add(inst);const bb=new THREE.Box3().setFromObject(wr),bs=bb.getSize(new THREE.Vector3());
+   const k=Math.min(Math.max(w,d)/Math.max(bs.x,bs.z,.01),h/Math.max(bs.y,.01))*1.15;inst.scale.setScalar(k);wr.updateMatrixWorld(true);
+   const b2=new THREE.Box3().setFromObject(wr),c2=b2.getCenter(new THREE.Vector3());inst.position.set(-c2.x,-b2.min.y,-c2.z);
+   wr.position.set(x,-.1,z);wr.rotation.y=rot;group.add(wr);return;
+  }
   const geo=new THREE.BoxGeometry(w,h,d);const uv=geo.attributes.uv;
   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*Math.max(w,d)/8,uv.getY(i)*h/10);
   const m=new THREE.Mesh(geo,bMats[Math.floor(srand()*bMats.length)]);m.position.set(x,h/2-.1,z);m.rotation.y=rot;group.add(m);
@@ -943,7 +983,7 @@ function renderRecords(){
  const rows=[['Races finished',r.races],['Wins',r.wins],['Top speed',r.speed+' km/h'],['Best drift score',Math.floor(r.drift)],['Career stars',totalStars()+' / '+LEVELS.length*3],['Cars owned',CARS.filter((c,i)=>save.cars[i].own).length+' / '+CARS.length]];
  TRACKS.forEach((T,i)=>rows.push(['Best lap • '+T.name,r.lap[i]?fmt(r.lap[i]):'—']));
  $('recBody').innerHTML=`<div class="lvhead"><span>YOUR RECORDS</span></div><table class="rec">${rows.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join('')}</table>
-  <div style="opacity:.6;font-size:12px;margin-top:14px">Records are saved on this device.</div>`;
+  <div style="opacity:.6;font-size:12px;margin-top:14px">Records are saved on this device.</div>${credits.length?`<div class="lvhead"><span>MODEL CREDITS</span></div><div style="font-size:12px;opacity:.8;line-height:1.6">${credits.map(c=>String(c).replace(/[<>&]/g,'')).join('<br>')}</div>`:''}`;
 }
 
 /* ============ race session ============ */
@@ -1134,6 +1174,7 @@ function frame(now){
 }
 onResize();
 showScreen('menu');
+loadModels();
 window.__runakReady=true;$('boot').remove();
 requestAnimationFrame(frame);
 </script>
