@@ -1,8 +1,17 @@
 {
-  "cars": { "7": "ferrari.glb" },
-  "buildings": ["building-small-a.glb", "building-small-b.glb", "building-small-c.glb", "building-small-d.glb", "building-garage.glb"],
+  "cars": {
+    "0": "hatchback-sports.glb",
+    "1": "sedan.glb",
+    "2": "race-future.glb",
+    "3": "sedan-sports.glb",
+    "4": "police.glb",
+    "5": "suv-luxury.glb",
+    "6": "race.glb",
+    "7": "ferrari.glb"
+  },
+  "buildings": [],
   "credits": [
-    "Buildings: Kenney City Kit (CC0) - https://kenney.nl",
+    "Cars: Kenney Car Kit (CC0) - https://kenney.nl",
     "\"Ferrari 458 Italia\" by vicent091036 - https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6 (via three.js examples)"
   ]
 }
