@@ -223,6 +223,7 @@ table.res tr.me{color:#2de2ff;font-weight:900}
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
 
 /* ============ helpers ============ */
 const $=id=>document.getElementById(id);
@@ -340,7 +341,7 @@ const GLOW=glowTexture();
 function disposeObj(o){o.traverse(c=>{if(c.userData&&c.userData.shared)return;if(c.geometry)c.geometry.dispose();if(c.material){(Array.isArray(c.material)?c.material:[c.material]).forEach(m=>{['map','emissiveMap'].forEach(k=>{if(m[k]&&m[k]!==GLOW)m[k].dispose();});m.dispose();});}});}
 /* ============ optional GLB models (www/models/manifest.json) ============ */
 const modelCache=new Map(),bModels=[];let credits=[];
-const gltfLoader=new GLTFLoader();
+const gltfLoader=new GLTFLoader();gltfLoader.setDRACOLoader(new DRACOLoader().setDecoderPath('draco/'));
 function normalizeModel(root,targetLen){
  const wrap=new THREE.Group();wrap.add(root);
  let box=new THREE.Box3().setFromObject(root),sz=box.getSize(new THREE.Vector3());
