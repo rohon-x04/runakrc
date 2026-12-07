@@ -2,6 +2,15 @@
 
 3D arcade street racing and drifting game: nitro boosts, drift mechanics, AI rivals, coin collection, and a garage with car customization. Built with Three.js, everything procedural (no external assets).
 
+## Features
+
+- **Career:** 15 levels over 3 tracks (race, coin rush, drift score, time attack) with 3 stars each
+- **Quick Race:** pick track, laps and rivals
+- **Tracks:** Neon City (night), Sakura Run (cherry blossom day), Haunted Night (Halloween)
+- **8 cars** unlocked with coins or diamonds (collect gems on the track, daily bonus)
+- **Garage:** paint, rims, 5 wheel styles, stripes, stickers, underglow, spoiler, tuning sliders, upgrades
+- **Records:** best laps, top speed, best drift score
+
 ## Play in a browser
 
 Open `www/index.html` in a browser (needs internet once for the Three.js CDN), or serve the folder:
