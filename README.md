@@ -44,3 +44,7 @@ Needs Node 20+ and JDK 21. The APK lands in `android/app/build/outputs/apk/debug
 ## Progress
 
 Coins, unlocked cars, paint, rims, spoilers and upgrades are saved in `localStorage`.
+
+
+## Unity (C#) mobile version
+See [`unity/README.md`](unity/README.md) - Unity 2022.3 project with Career, Open World, garage and a GitHub Action that builds the APK.

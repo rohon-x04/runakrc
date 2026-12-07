@@ -1,0 +1,505 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace RunakRC
+{
+    public class OpenWorldMode : Mode
+    {
+        const float P = 110f, RW = 22f;
+        const int H = 3;
+
+        class Traffic { public Transform t; public Vector3 heading; public float speed, target, wait, ignore; public int lastKey = -1; }
+        class Ped { public Transform t; public Vector3 c; public float h, s, dir = 1f, down; public float baseY; }
+
+        System.Random rnd = new System.Random(7);
+        ArcadeCar me;
+        TouchControls touch;
+        List<Traffic> cars = new List<Traffic>();
+        List<Ped> peds = new List<Ped>();
+        Transform[] coinT; float[] coinWait;
+        float spin, bannerT, stuck;
+        int earned;
+
+        // missions
+        int mState;                 // 1 = go to pickup, 2 = go to drop-off
+        Vector3 mA, mB, mTarget;
+        float mTime; int mReward; bool rush; float mPause;
+        GameObject beacon;
+
+        Text speedTxt, missionTxt, timeTxt, coinTxt, banner, distTxt;
+        RectTransform arrow;
+        RectTransform nitFill;
+
+        public override void Begin(Game game)
+        {
+            base.Begin(game);
+            g.Theme(new Color(0.5f, 0.75f, 1f), new Color(0.75f, 0.86f, 0.96f), 0.0016f, new Color(0.62f, 0.66f, 0.75f), new Color(1f, 0.95f, 0.85f), 1.25f, new Vector3(50, -30, 0));
+            BuildCity();
+            SpawnPlayer();
+            SpawnTraffic(22);
+            SpawnPeds(70);
+            SpawnCoins(110);
+            BuildHud();
+            NewMission();
+            g.rig.target = me.transform;
+            g.rig.Snap();
+            Sfx.engine.on = true;
+            Time.timeScale = 1f;
+        }
+
+        public override void End()
+        {
+            Save.Commit();
+            Time.timeScale = 1f;
+            base.End();
+        }
+
+        // ---------------------------------------------------------------- city
+        void BuildCity()
+        {
+            Transform city = Game.Child(root.transform, "City");
+            float ext = H * P + RW / 2f;
+            GameObject ground = Prim.Make(PrimitiveType.Cube, city, new Vector3(0, -0.5f, 0), new Vector3(2400, 1f, 2400), Mats.Lit(new Color(0.3f, 0.45f, 0.28f), 0.05f, 0f), true, "Ground");
+            PhysicMaterial pm = new PhysicMaterial("g"); pm.dynamicFriction = 0f; pm.staticFriction = 0f; pm.frictionCombine = PhysicMaterialCombine.Minimum;
+            ground.GetComponent<BoxCollider>().sharedMaterial = pm;
+
+            float len = 2 * H * P + RW;
+            Material roadM = Mats.Textured(Tex.Road(true), new Vector2(1, len / 32f), Color.white, 0.25f);
+            for (int i = -H; i <= H; i++)
+            {
+                GameObject v = Prim.Make(PrimitiveType.Cube, city, new Vector3(i * P, 0.025f, 0), new Vector3(RW, 0.05f, len), roadM, false, "RoadZ");
+                GameObject h = Prim.Make(PrimitiveType.Cube, city, new Vector3(0, 0.025f, i * P), new Vector3(RW, 0.05f, len), roadM, false, "RoadX");
+                h.transform.rotation = Quaternion.Euler(0, 90, 0);
+            }
+            Material pad = Mats.Lit(new Color(0.17f, 0.17f, 0.19f), 0.25f, 0f);
+            for (int i = -H; i <= H; i++)
+                for (int j = -H; j <= H; j++)
+                    Prim.Make(PrimitiveType.Cube, city, new Vector3(i * P, 0.03f, j * P), new Vector3(RW, 0.06f, RW), pad, false, "Pad");
+
+            Material pave = Mats.Lit(new Color(0.62f, 0.62f, 0.6f), 0.1f, 0f);
+            Material park = Mats.Lit(new Color(0.22f, 0.5f, 0.22f), 0.05f, 0f);
+            Material trunk = Mats.Lit(new Color(0.3f, 0.2f, 0.12f), 0.1f, 0f);
+            Material leaf = Mats.Lit(new Color(0.15f, 0.45f, 0.18f), 0.2f, 0f);
+            Texture2D[] wt = new Texture2D[4];
+            Color[] wc = { new Color(0.85f, 0.85f, 0.88f), new Color(0.8f, 0.72f, 0.66f), new Color(0.7f, 0.78f, 0.85f), new Color(0.88f, 0.82f, 0.7f) };
+            for (int i = 0; i < 4; i++) wt[i] = Tex.Windows(30 + i, wc[i]);
+
+            float bs = P - RW;
+            for (int bx = -H; bx < H; bx++)
+            {
+                for (int bz = -H; bz < H; bz++)
+                {
+                    Vector3 c = new Vector3((bx + 0.5f) * P, 0, (bz + 0.5f) * P);
+                    bool isPark = rnd.NextDouble() < 0.12;
+                    Prim.Make(PrimitiveType.Cube, city, c + Vector3.up * 0.04f, new Vector3(bs, 0.08f, bs), isPark ? park : pave, false, "Block");
+                    float dc = Mathf.Clamp01(1f - c.magnitude / (H * P));
+                    if (isPark)
+                    {
+                        for (int k = 0; k < 9; k++)
+                        {
+                            Vector3 p = c + new Vector3((float)(rnd.NextDouble() - 0.5) * 60f, 0, (float)(rnd.NextDouble() - 0.5) * 60f);
+                            Prim.Make(PrimitiveType.Cylinder, city, p + Vector3.up * 2f, new Vector3(0.8f, 2f, 0.8f), trunk, false, "Trunk");
+                            Prim.Make(PrimitiveType.Sphere, city, p + Vector3.up * 5.5f, new Vector3(5f, 4f, 5f), leaf, false, "Crown");
+                        }
+                        continue;
+                    }
+                    if (rnd.NextDouble() < 0.3)
+                    {
+                        AddBuilding(city, c, 68f, 68f, dc, wt);
+                    }
+                    else
+                    {
+                        for (int qx = -1; qx <= 1; qx += 2)
+                            for (int qz = -1; qz <= 1; qz += 2)
+                                AddBuilding(city, c + new Vector3(qx * 17.5f, 0, qz * 17.5f), 30f, 30f, dc, wt);
+                    }
+                }
+            }
+            // invisible boundary
+            float wallOff = ext + 8f;
+            Vector3[] pos = { new Vector3(wallOff, 5, 0), new Vector3(-wallOff, 5, 0), new Vector3(0, 5, wallOff), new Vector3(0, 5, -wallOff) };
+            Vector3[] sz = { new Vector3(4, 10, wallOff * 2), new Vector3(4, 10, wallOff * 2), new Vector3(wallOff * 2, 10, 4), new Vector3(wallOff * 2, 10, 4) };
+            for (int i = 0; i < 4; i++)
+            {
+                GameObject w = new GameObject("Boundary");
+                w.transform.SetParent(city, false);
+                w.transform.localPosition = pos[i];
+                BoxCollider bc = w.AddComponent<BoxCollider>();
+                bc.size = sz[i];
+                bc.sharedMaterial = pm;
+            }
+        }
+
+        void AddBuilding(Transform parent, Vector3 c, float w, float d, float centrality, Texture2D[] wt)
+        {
+            float h = Mathf.Lerp(12f, 30f, (float)rnd.NextDouble()) + centrality * (float)rnd.NextDouble() * 55f;
+            Material m = Mats.Building(wt[rnd.Next(wt.Length)], new Vector2(w / 9f, h / 9f), false);
+            Prim.Make(PrimitiveType.Cube, parent, new Vector3(c.x, h / 2f, c.z), new Vector3(w, h, d), m, true, "Building");
+        }
+
+        Vector3 Node(int i, int j) { return new Vector3(i * P, 0, j * P); }
+
+        // ---------------------------------------------------------------- spawns
+        void SpawnPlayer()
+        {
+            me = ArcadeCar.Spawn(Save.sel, Pal.Paints[Save.paint[Save.sel] % Pal.Paints.Length], new Vector3(0, 0.08f, -40f), 0f, Cars.Stats(Save.sel));
+            me.transform.SetParent(root.transform, true);
+            me.onHit = v => Sfx.Crash(v / 40f);
+        }
+
+        void SpawnTraffic(int n)
+        {
+            for (int k = 0; k < n; k++)
+            {
+                bool alongZ = rnd.Next(2) == 0;
+                int line = rnd.Next(-H, H + 1);
+                int sgn = rnd.Next(2) == 0 ? 1 : -1;
+                float along = Mathf.Lerp(-H * P, H * P, (float)rnd.NextDouble());
+                Vector3 hd = alongZ ? new Vector3(0, 0, sgn) : new Vector3(sgn, 0, 0);
+                Vector3 right = Vector3.Cross(Vector3.up, hd);
+                Vector3 pos = alongZ ? new Vector3(line * P, 0.08f, along) : new Vector3(along, 0.08f, line * P);
+                pos += right * 5f;
+                if ((pos - me.transform.position).magnitude < 50f) { k--; continue; }
+                int ci = rnd.Next(8);
+                CarVisual v;
+                GameObject go = CarBuilder.Build(Cars.All[ci], Pal.Paints[rnd.Next(Pal.Paints.Length)], out v);
+                go.transform.SetParent(root.transform, false);
+                go.transform.position = pos;
+                go.transform.rotation = Quaternion.LookRotation(hd);
+                Rigidbody rb = go.AddComponent<Rigidbody>();
+                rb.isKinematic = true;
+                BoxCollider bc = go.AddComponent<BoxCollider>();
+                bc.center = new Vector3(0, 0.56f, 0);
+                bc.size = new Vector3(Cars.All[ci].W * 0.96f, 1.1f, Cars.All[ci].L * 0.98f);
+                Traffic t = new Traffic { t = go.transform, heading = hd, target = Mathf.Lerp(9f, 15f, (float)rnd.NextDouble()) };
+                t.speed = t.target;
+                cars.Add(t);
+            }
+        }
+
+        void SpawnPeds(int n)
+        {
+            Material head = Mats.Lit(new Color(0.9f, 0.72f, 0.58f), 0.2f, 0f);
+            for (int k = 0; k < n; k++)
+            {
+                Ped p = new Ped();
+                int bx = rnd.Next(-H, H), bz = rnd.Next(-H, H);
+                p.c = new Vector3((bx + 0.5f) * P, 0, (bz + 0.5f) * P);
+                p.h = (P - RW) / 2f - 2f;
+                p.s = (float)rnd.NextDouble() * 8f * p.h;
+                p.dir = rnd.Next(2) == 0 ? 1f : -1f;
+                GameObject go = new GameObject("Ped");
+                go.transform.SetParent(root.transform, false);
+                Color shirt = Color.HSVToRGB((float)rnd.NextDouble(), 0.6f, 0.8f);
+                Prim.Make(PrimitiveType.Capsule, go.transform, new Vector3(0, 0.7f, 0), new Vector3(0.5f, 0.7f, 0.5f), Mats.Lit(shirt, 0.1f, 0f), false, "Body");
+                Prim.Make(PrimitiveType.Sphere, go.transform, new Vector3(0, 1.55f, 0), new Vector3(0.36f, 0.36f, 0.36f), head, false, "Head");
+                p.t = go.transform;
+                p.baseY = 0.08f;
+                peds.Add(p);
+            }
+        }
+
+        Vector3 Ring(Ped p, float s)
+        {
+            float perim = 8f * p.h;
+            s = Mathf.Repeat(s, perim);
+            int side = Mathf.Min(3, (int)(s / (2f * p.h)));
+            float u = s - side * 2f * p.h - p.h;
+            Vector3 o;
+            switch (side)
+            {
+                case 0: o = new Vector3(u, 0, -p.h); break;
+                case 1: o = new Vector3(p.h, 0, u); break;
+                case 2: o = new Vector3(-u, 0, p.h); break;
+                default: o = new Vector3(-p.h, 0, -u); break;
+            }
+            return p.c + o;
+        }
+
+        void SpawnCoins(int n)
+        {
+            Material gold = Mats.Unlit(Pal.Gold);
+            coinT = new Transform[n]; coinWait = new float[n];
+            for (int k = 0; k < n; k++)
+            {
+                bool alongZ = rnd.Next(2) == 0;
+                int line = rnd.Next(-H, H + 1);
+                float along = Mathf.Lerp(-H * P, H * P, (float)rnd.NextDouble());
+                float off = ((float)rnd.NextDouble() - 0.5f) * 14f;
+                Vector3 pos = alongZ ? new Vector3(line * P + off, 1.1f, along) : new Vector3(along, 1.1f, line * P + off);
+                GameObject c = Prim.Make(PrimitiveType.Cylinder, root.transform, pos, new Vector3(1.8f, 0.12f, 1.8f), gold, false, "Coin");
+                c.transform.rotation = Quaternion.Euler(0, 0, 90);
+                coinT[k] = c.transform;
+            }
+        }
+
+        // ---------------------------------------------------------------- HUD
+        void BuildHud()
+        {
+            Transform u = g.ui.transform;
+            touch = new TouchControls(u);
+            speedTxt = UI.Label(u, "", 72, TextAnchor.UpperRight, UI.V(0.70f, 0.80f), UI.V(0.90f, 0.99f), Color.white);
+            UI.Label(u, "KM/H", 26, TextAnchor.UpperRight, UI.V(0.70f, 0.75f), UI.V(0.90f, 0.81f), new Color(1, 1, 1, 0.7f));
+            UI.Panel(u, UI.V(0.70f, 0.70f), UI.V(0.90f, 0.74f), new Color(0, 0, 0, 0.5f), "NitroBack");
+            nitFill = UI.Panel(u, UI.V(0.70f, 0.70f), UI.V(0.90f, 0.74f), new Color(1f, 0.6f, 0.1f, 0.95f), "NitroFill").rectTransform;
+            coinTxt = UI.Label(u, "", 44, TextAnchor.UpperLeft, UI.V(0.02f, 0.90f), UI.V(0.3f, 0.99f), Pal.Gold);
+            missionTxt = UI.Label(u, "", 36, TextAnchor.UpperCenter, UI.V(0.25f, 0.88f), UI.V(0.70f, 0.99f), Color.white);
+            timeTxt = UI.Label(u, "", 54, TextAnchor.UpperCenter, UI.V(0.35f, 0.78f), UI.V(0.65f, 0.89f), Pal.Cyan);
+            distTxt = UI.Label(u, "", 30, TextAnchor.UpperCenter, UI.V(0.35f, 0.72f), UI.V(0.65f, 0.79f), new Color(1, 1, 1, 0.8f));
+            banner = UI.Label(u, "", 90, TextAnchor.MiddleCenter, UI.V(0.15f, 0.45f), UI.V(0.85f, 0.7f), Pal.Gold);
+            // arrow
+            Image a = UI.Panel(u, UI.V(0.495f, 0.64f), UI.V(0.505f, 0.72f), Pal.Gold, "Arrow");
+            arrow = a.rectTransform;
+            arrow.pivot = new Vector2(0.5f, 0f);
+            UI.Btn(u, "MENU", UI.V(0.90f, 0.90f), UI.V(0.99f, 0.99f), new Color(0, 0, 0, 0.5f), () => g.Go(new MenuMode()), 28);
+            UI.Btn(u, "RESET", UI.V(0.80f, 0.90f), UI.V(0.89f, 0.99f), new Color(0, 0, 0, 0.5f), ResetCar, 28);
+        }
+
+        void Say(string s, float d) { banner.text = s; bannerT = d; }
+
+        void ResetCar()
+        {
+            Vector3 p = me.transform.position; p.y = 0.08f;
+            float yaw = Mathf.Round(me.yaw / 90f) * 90f;
+            me.Teleport(p, yaw);
+        }
+
+        // ---------------------------------------------------------------- missions
+        Vector3 RandNode(Vector3 from, float minDist)
+        {
+            for (int k = 0; k < 40; k++)
+            {
+                Vector3 n = Node(rnd.Next(-H, H + 1), rnd.Next(-H, H + 1));
+                if ((n - from).magnitude >= minDist) return n;
+            }
+            return Node(H, H);
+        }
+
+        void NewMission()
+        {
+            Vector3 from = me.transform.position;
+            rush = rnd.NextDouble() < 0.4;
+            mA = RandNode(from, 120f);
+            mB = RandNode(mA, 220f);
+            if (rush)
+            {
+                mState = 2; mTarget = mB;
+                float d = (mB - from).magnitude;
+                mTime = d / 15f + 12f; mReward = 120 + Mathf.RoundToInt(d * 0.35f);
+            }
+            else
+            {
+                mState = 1; mTarget = mA;
+                float d1 = (mA - from).magnitude, d2 = (mB - mA).magnitude;
+                mTime = d1 / 15f + d2 / 17f + 20f; mReward = 150 + Mathf.RoundToInt((d1 + d2) * 0.3f);
+            }
+            PlaceBeacon();
+        }
+
+        void PlaceBeacon()
+        {
+            if (beacon != null) Object.Destroy(beacon);
+            Color c = mState == 1 ? new Color(0.2f, 0.7f, 1f, 0.45f) : new Color(1f, 0.8f, 0.2f, 0.45f);
+            beacon = Prim.Make(PrimitiveType.Cylinder, root.transform, mTarget + Vector3.up * 30f, new Vector3(8f, 30f, 8f), Mats.Glow(c), false, "Beacon");
+        }
+
+        void TickMission(float dt)
+        {
+            if (mPause > 0)
+            {
+                mPause -= dt;
+                if (mPause <= 0) NewMission();
+                return;
+            }
+            mTime -= dt;
+            Vector3 d = mTarget - me.transform.position; d.y = 0;
+            if (d.magnitude < 13f)
+            {
+                if (mState == 1)
+                {
+                    mState = 2; mTarget = mB; PlaceBeacon(); Say("PICKED UP!", 1.5f); Sfx.Nitro();
+                }
+                else
+                {
+                    Save.coins += mReward; earned += mReward; Save.missions++; Save.Commit();
+                    Say("+" + mReward + " DELIVERED!", 2.5f); Sfx.Win();
+                    if (beacon != null) Object.Destroy(beacon);
+                    mState = 0; mPause = 3f;
+                }
+            }
+            else if (mTime <= 0)
+            {
+                Say("MISSION FAILED", 2.5f); Sfx.Crash(0.6f);
+                if (beacon != null) Object.Destroy(beacon);
+                mState = 0; mPause = 3f;
+            }
+        }
+
+        // ---------------------------------------------------------------- loop
+        public override void Tick(float dt)
+        {
+            spin += dt * 220f;
+            me.input = touch.Read();
+            UpdateTraffic(dt);
+            UpdatePeds(dt);
+            UpdateCoins(dt);
+            TickMission(dt);
+
+            if (Mathf.Abs(me.fwdSpeed) < 1.5f && me.input.throttle > 0.5f) stuck += dt; else stuck = 0;
+            if (stuck > 3f) { ResetCar(); stuck = 0; }
+
+            if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) banner.text = ""; }
+            Sfx.engine.rpm = Mathf.Clamp01(Mathf.Abs(me.fwdSpeed) / Mathf.Max(1f, me.st.top));
+            Sfx.engine.load = me.input.throttle;
+            Sfx.engine.boost = me.nitroOn;
+            g.rig.extraFov = me.nitroOn ? 14f : Mathf.Clamp01(me.Kmh / 260f) * 6f;
+
+            speedTxt.text = Mathf.RoundToInt(me.Kmh).ToString();
+            nitFill.anchorMax = new Vector2(0.70f + 0.20f * Mathf.Clamp01(me.nitro), 0.74f);
+            coinTxt.text = "COINS " + Save.coins + "\nEARNED +" + earned;
+            if (mState != 0)
+            {
+                missionTxt.text = rush ? "RUSH DELIVERY" : (mState == 1 ? "PICK UP THE PACKAGE" : "DELIVER THE PACKAGE");
+                timeTxt.text = Mathf.Max(0, Mathf.CeilToInt(mTime)) + "s";
+                Vector3 d = mTarget - me.transform.position; d.y = 0;
+                distTxt.text = Mathf.RoundToInt(d.magnitude) + " m   -   reward " + mReward;
+                float ang = Vector3.SignedAngle(g.cam.transform.forward - Vector3.up * g.cam.transform.forward.y, d, Vector3.up);
+                arrow.localRotation = Quaternion.Euler(0, 0, -ang);
+                arrow.gameObject.SetActive(true);
+            }
+            else
+            {
+                missionTxt.text = "NEXT MISSION SOON...";
+                timeTxt.text = ""; distTxt.text = "";
+                arrow.gameObject.SetActive(false);
+            }
+        }
+
+        bool Ahead(Vector3 pos, Vector3 h, Vector3 q, float dist)
+        {
+            Vector3 v = q - pos; v.y = 0;
+            float f = Vector3.Dot(v, h);
+            if (f < 0.5f || f > dist) return false;
+            return Mathf.Abs(Vector3.Dot(v, Vector3.Cross(Vector3.up, h))) < 3.4f;
+        }
+
+        bool Valid(Vector3 h, Vector3 p)
+        {
+            int nx = Mathf.RoundToInt(p.x / P) + (h.x > 0.5f ? 1 : h.x < -0.5f ? -1 : 0);
+            int nz = Mathf.RoundToInt(p.z / P) + (h.z > 0.5f ? 1 : h.z < -0.5f ? -1 : 0);
+            return Mathf.Abs(nx) <= H && Mathf.Abs(nz) <= H;
+        }
+
+        void UpdateTraffic(float dt)
+        {
+            Vector3 pp = me.transform.position;
+            foreach (Traffic c in cars)
+            {
+                Vector3 pos = c.t.position, h = c.heading;
+                float want = c.target;
+                if (c.ignore > 0) c.ignore -= dt;
+                else
+                {
+                    if (Ahead(pos, h, pp, 16f)) want = 0f;
+                    foreach (Traffic o in cars)
+                        if (o != c && Ahead(pos, h, o.t.position, 14f)) want = Mathf.Min(want, o.speed * 0.8f);
+                }
+                c.speed = Mathf.MoveTowards(c.speed, want, (want < c.speed ? 30f : 6f) * dt);
+                if (c.speed < 0.5f && want < 0.5f) { c.wait += dt; if (c.wait > 5f) { c.ignore = 2.5f; c.wait = 0; } } else c.wait = 0;
+                pos += h * c.speed * dt;
+
+                bool alongX = Mathf.Abs(h.x) > 0.5f;
+                float along = alongX ? pos.x : pos.z;
+                float node = Mathf.Round(along / P) * P;
+                int key = Mathf.RoundToInt(pos.x / P) * 100 + Mathf.RoundToInt(pos.z / P) + 10000;
+                if (Mathf.Abs(along - node) < 1.5f && c.lastKey != key)
+                {
+                    c.lastKey = key;
+                    Vector3 right = Vector3.Cross(Vector3.up, h);
+                    double r = rnd.NextDouble();
+                    Vector3 nh = r < 0.6 ? h : (r < 0.8 ? right : -right);
+                    Vector3 np = new Vector3(Mathf.Round(pos.x / P) * P, 0, Mathf.Round(pos.z / P) * P);
+                    if (!Valid(nh, np))
+                    {
+                        if (Valid(h, np)) nh = h;
+                        else if (Valid(right, np)) nh = right;
+                        else nh = -right;
+                    }
+                    c.heading = nh; h = nh;
+                }
+                Vector3 rv = Vector3.Cross(Vector3.up, h);
+                if (Mathf.Abs(h.x) > 0.5f)
+                {
+                    float target = Mathf.Round(pos.z / P) * P + rv.z * 5f;
+                    pos.z = Mathf.MoveTowards(pos.z, target, 9f * dt);
+                }
+                else
+                {
+                    float target = Mathf.Round(pos.x / P) * P + rv.x * 5f;
+                    pos.x = Mathf.MoveTowards(pos.x, target, 9f * dt);
+                }
+                c.t.position = pos;
+                c.t.rotation = Quaternion.Slerp(c.t.rotation, Quaternion.LookRotation(h), 1f - Mathf.Exp(-6f * dt));
+            }
+        }
+
+        void UpdatePeds(float dt)
+        {
+            Vector3 pp = me.transform.position;
+            foreach (Ped p in peds)
+            {
+                if (p.down > 0)
+                {
+                    p.down -= dt;
+                    if (p.down <= 0) { p.t.rotation = Quaternion.identity; p.t.position = Ring(p, p.s); }
+                    continue;
+                }
+                Vector3 here = Ring(p, p.s);
+                Vector3 dd = here - pp; dd.y = 0;
+                float dist = dd.magnitude;
+                float speed = 1.3f;
+                if (dist < 16f)
+                {
+                    speed = 4.5f;
+                    float fa = (Ring(p, p.s + 0.8f) - pp).sqrMagnitude, fb = (Ring(p, p.s - 0.8f) - pp).sqrMagnitude;
+                    p.dir = fa > fb ? 1f : -1f;
+                }
+                p.s += p.dir * speed * dt;
+                Vector3 next = Ring(p, p.s);
+                Vector3 mv = next - here; mv.y = 0;
+                p.t.position = next + Vector3.up * (p.baseY + Mathf.Abs(Mathf.Sin(Time.time * speed * 2f)) * 0.05f);
+                if (mv.sqrMagnitude > 1e-6f) p.t.rotation = Quaternion.LookRotation(mv.normalized * (p.dir >= 0 ? 1f : 1f));
+                if (dist < 2.6f && Mathf.Abs(me.fwdSpeed) > 7f)
+                {
+                    p.down = 3f;
+                    p.t.rotation = Quaternion.Euler(80f, p.t.eulerAngles.y, 0);
+                    p.t.position = next + Vector3.up * 0.35f;
+                    Sfx.Crash(0.4f);
+                    Say("WATCH OUT!", 1f);
+                }
+            }
+        }
+
+        void UpdateCoins(float dt)
+        {
+            Vector3 pp = me.transform.position;
+            for (int i = 0; i < coinT.Length; i++)
+            {
+                if (coinWait[i] > 0)
+                {
+                    coinWait[i] -= dt;
+                    if (coinWait[i] <= 0) coinT[i].gameObject.SetActive(true);
+                    continue;
+                }
+                coinT[i].rotation = Quaternion.Euler(0, spin, 90);
+                Vector3 d = coinT[i].position - pp; d.y = 0;
+                if (d.sqrMagnitude < 14f)
+                {
+                    coinWait[i] = 40f; coinT[i].gameObject.SetActive(false);
+                    Save.coins += 5; earned += 5; Sfx.Coin();
+                }
+            }
+        }
+    }
+}
