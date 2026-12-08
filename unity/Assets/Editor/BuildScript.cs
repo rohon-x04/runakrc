@@ -70,17 +70,21 @@ namespace RunakRC.EditorTools
             PlayerSettings.stripEngineCode = true;
         }
 
-        public static void BuildAndroid()
+        public static void BuildAndroid() { Build(false); }
+        public static void BuildAndroidAab() { Build(true); }
+
+        static void Build(bool aab)
         {
             Prepare();
-            string path = "build/Android/RunakRC.apk";
+            string ext = aab ? ".aab" : ".apk";
+            string path = "build/Android/RunakRC" + ext;
             string[] args = Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length - 1; i++)
                 if (args[i] == "-customBuildPath") path = args[i + 1];
-            if (!path.EndsWith(".apk", StringComparison.OrdinalIgnoreCase)) path = Path.Combine(path, "RunakRC.apk");
+            if (!path.EndsWith(ext, StringComparison.OrdinalIgnoreCase)) path = Path.Combine(path, "RunakRC" + ext);
             Directory.CreateDirectory(Path.GetDirectoryName(path));
 
-            EditorUserBuildSettings.buildAppBundle = false;
+            EditorUserBuildSettings.buildAppBundle = aab;
             EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
             EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
 

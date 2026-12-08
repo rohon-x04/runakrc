@@ -1,4 +1,4 @@
-name: Unity APK
+name: Unity APK and AAB
 
 on:
   push:
@@ -38,10 +38,19 @@ jobs:
           buildMethod: RunakRC.EditorTools.BuildScript.BuildAndroid
           allowDirtyBuild: true
 
+      - uses: game-ci/unity-builder@v4
+        if: env.UNITY_LICENSE != ''
+        with:
+          projectPath: unity
+          unityVersion: 2022.3.62f1
+          targetPlatform: Android
+          buildMethod: RunakRC.EditorTools.BuildScript.BuildAndroidAab
+          allowDirtyBuild: true
+
       - uses: actions/upload-artifact@v4
         if: env.UNITY_LICENSE != ''
         with:
-          name: RunakRC-Unity-APK
+          name: RunakRC-Unity-Android
           path: |
             build/Android
             unity/build/Android
