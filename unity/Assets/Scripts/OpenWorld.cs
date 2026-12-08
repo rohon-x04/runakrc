@@ -81,9 +81,7 @@ namespace RunakRC
             Material park = Mats.Lit(new Color(0.22f, 0.5f, 0.22f), 0.05f, 0f);
             Material trunk = Mats.Lit(new Color(0.3f, 0.2f, 0.12f), 0.1f, 0f);
             Material leaf = Mats.Lit(new Color(0.15f, 0.45f, 0.18f), 0.2f, 0f);
-            Texture2D[] wt = new Texture2D[4];
-            Color[] wc = { new Color(0.85f, 0.85f, 0.88f), new Color(0.8f, 0.72f, 0.66f), new Color(0.7f, 0.78f, 0.85f), new Color(0.88f, 0.82f, 0.7f) };
-            for (int i = 0; i < 4; i++) wt[i] = Tex.Windows(30 + i, wc[i]);
+            Texture2D[] wt = null;
 
             float bs = P - RW;
             for (int bx = -H; bx < H; bx++)
@@ -133,9 +131,8 @@ namespace RunakRC
 
         void AddBuilding(Transform parent, Vector3 c, float w, float d, float centrality, Texture2D[] wt)
         {
-            float h = Mathf.Lerp(12f, 30f, (float)rnd.NextDouble()) + centrality * (float)rnd.NextDouble() * 55f;
-            Material m = Mats.Building(wt[rnd.Next(wt.Length)], new Vector2(w / 9f, h / 9f), false);
-            Prim.Make(PrimitiveType.Cube, parent, new Vector3(c.x, h / 2f, c.z), new Vector3(w, h, d), m, true, "Building");
+            float maxH = Mathf.Lerp(25f, 40f, (float)rnd.NextDouble()) + centrality * 60f;
+            Buildings.Place(parent, c, w, d, rnd, true, maxH);
         }
 
         Vector3 Node(int i, int j) { return new Vector3(i * P, 0, j * P); }

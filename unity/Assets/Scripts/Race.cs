@@ -265,22 +265,15 @@ namespace RunakRC
                 minZ = Mathf.Min(minZ, pts[i].z); maxZ = Mathf.Max(maxZ, pts[i].z);
             }
             Transform sc = Game.Child(root.transform, "Scenery");
-            Texture2D[] texs = new Texture2D[T.bldg.Length];
-            for (int i = 0; i < texs.Length; i++) texs[i] = Tex.Windows(10 + i, T.bldg[i] * (T.night ? 1.0f : 1.0f));
             int placed = 0, tries = 0;
-            while (placed < T.bCount && tries < T.bCount * 40)
+            while (Buildings.All.Length > 0 && placed < T.bCount && tries < T.bCount * 40)
             {
                 tries++;
                 float x = Mathf.Lerp(minX - 260f, maxX + 260f, (float)rnd.NextDouble());
                 float z = Mathf.Lerp(minZ - 260f, maxZ + 260f, (float)rnd.NextDouble());
-                if (MinDist(new Vector3(x, 0, z)) < 42f) continue;
-                float w = Mathf.Lerp(16f, 32f, (float)rnd.NextDouble()), d = Mathf.Lerp(16f, 32f, (float)rnd.NextDouble());
-                float h = Mathf.Lerp(T.bMinH, T.bMaxH, (float)Mathf.Pow((float)rnd.NextDouble(), 1.4f));
-                int ti = rnd.Next(texs.Length);
-                Material m = Mats.Building(texs[ti], new Vector2(w / 9f, h / 9f), T.night);
-                GameObject b = Prim.Make(PrimitiveType.Cube, sc, new Vector3(x, h / 2f, z), new Vector3(w, h, d), m, false, "Building");
-                b.transform.rotation = Quaternion.Euler(0, rnd.Next(4) * 15f, 0);
-                placed++;
+                if (MinDist(new Vector3(x, 0, z)) < 45f) continue;
+                float w = Mathf.Lerp(18f, 34f, (float)rnd.NextDouble());
+                if (Buildings.Place(sc, new Vector3(x, 0, z), w, w, rnd, false, T.bMaxH) > 0f) placed++;
             }
             // roadside trees / pumpkins
             Material trunk = Mats.Lit(T.trunk, 0.1f, 0f), leaf = Mats.Lit(T.tree, 0.2f, 0f);

@@ -21,6 +21,7 @@ namespace RunakRC
         public System.Action<float> onHit;
 
         float steerSmooth, wheelRot, roll, pitch, lastVf;
+        Quaternion[] wheelBase;
         CarSpec spec;
 
         public float Kmh { get { return Mathf.Abs(fwdSpeed) * 3.6f * 1.15f; } }
@@ -121,8 +122,13 @@ namespace RunakRC
             float dt = Time.deltaTime;
             float sp = fwdSpeed;
             wheelRot += sp * dt / Mathf.Max(0.2f, spec.wr) * Mathf.Rad2Deg;
+            if (wheelBase == null)
+            {
+                wheelBase = new Quaternion[4];
+                for (int i = 0; i < 4; i++) wheelBase[i] = vis.wheelSpin[i] != null ? vis.wheelSpin[i].localRotation : Quaternion.identity;
+            }
             for (int i = 0; i < 4; i++)
-                if (vis.wheelSpin[i] != null) vis.wheelSpin[i].localRotation = Quaternion.Euler(wheelRot, 0, 0);
+                if (vis.wheelSpin[i] != null) vis.wheelSpin[i].localRotation = wheelBase[i] * Quaternion.Euler(wheelRot, 0, 0);
             for (int i = 0; i < 2; i++)
                 if (vis.frontYaw[i] != null) vis.frontYaw[i].localRotation = Quaternion.Euler(0, steerSmooth * 28f, 0);
             float tr = steerSmooth * Mathf.Clamp01(Mathf.Abs(sp) / 30f) * (isDrifting ? 7f : 3.5f);
