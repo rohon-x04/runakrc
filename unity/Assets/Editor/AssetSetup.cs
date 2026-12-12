@@ -22,11 +22,30 @@ namespace RunakRC.EditorTools
         {
             Directory.CreateDirectory("Assets/Resources/Cars");
             Directory.CreateDirectory("Assets/Resources/Buildings");
+            // 1) cars you placed yourself as Assets/Models/Cars/<id>.glb|fbx|prefab always win
+            HashSet<string> explicitIds = new HashSet<string>();
+            if (Directory.Exists("Assets/Models/Cars"))
+            {
+                foreach (string id in CarIds)
+                {
+                    foreach (string ext in new[] { ".glb", ".gltf", ".fbx", ".prefab" })
+                    {
+                        string src = "Assets/Models/Cars/" + id + ext;
+                        if (File.Exists(src) && AssetDatabase.LoadAssetAtPath<GameObject>(src) != null)
+                        {
+                            Wrap(src, "Assets/Resources/Cars/" + id + ".prefab");
+                            explicitIds.Add(id);
+                            Debug.Log("RunakRC car '" + id + "' <- " + src);
+                            break;
+                        }
+                    }
+                }
+            }
             List<Cand> cars = new List<Cand>(), builds = new List<Cand>();
             foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets" }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
-                if (path.StartsWith("Assets/Resources/Cars") || path.StartsWith("Assets/Resources/Buildings") || path.StartsWith("Assets/Editor") || path.StartsWith("Assets/Scripts")) continue;
+                if (path.StartsWith("Assets/Models/Cars") || path.StartsWith("Assets/Resources/Cars") || path.StartsWith("Assets/Resources/Buildings") || path.StartsWith("Assets/Editor") || path.StartsWith("Assets/Scripts")) continue;
                 GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if (asset == null) continue;
                 string name = asset.name.ToLowerInvariant();
@@ -48,6 +67,7 @@ namespace RunakRC.EditorTools
             for (int i = 0; i < CarIds.Length && cars.Count > 0; i++)
             {
                 // spread the picks over the list so different packages are used
+                if (explicitIds.Contains(CarIds[i])) { nc++; continue; }
                 Cand c = cars[(i * Mathf.Max(1, cars.Count / CarIds.Length)) % cars.Count];
                 Wrap(c.path, "Assets/Resources/Cars/" + CarIds[i] + ".prefab");
                 Debug.Log("RunakRC car '" + CarIds[i] + "' <- " + c.path);
