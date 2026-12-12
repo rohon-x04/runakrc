@@ -18,6 +18,20 @@ namespace RunakRC
             foreach (Rigidbody r in inst.GetComponentsInChildren<Rigidbody>(true)) Object.Destroy(r);
         }
 
+        /// <summary>Scales a model to the given height and stands it on its parent's position.</summary>
+        public static void FitHeight(GameObject inst, float height)
+        {
+            Renderer[] rs = inst.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return;
+            Bounds b = rs[0].bounds;
+            for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+            inst.transform.localScale *= height / Mathf.Max(0.05f, b.size.y);
+            b = rs[0].bounds;
+            for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+            Vector3 p = inst.transform.parent != null ? inst.transform.parent.position : Vector3.zero;
+            inst.transform.position += new Vector3(p.x - b.center.x, p.y - b.min.y, p.z - b.center.z);
+        }
+
         static GameObject[] list;
         static bool warned;
 

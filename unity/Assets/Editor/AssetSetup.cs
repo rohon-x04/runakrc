@@ -143,8 +143,19 @@ namespace RunakRC.EditorTools
                     if (g == null) continue;
                     string n = g.name.ToLowerInvariant();
                     bool female = n.Contains("female") || n.Contains("girl") || n.Contains("woman") || n.Contains("lady");
-                    if (female && !haveF) { Wrap(path, "Assets/Resources/Characters/female.prefab"); haveF = true; }
+                    if (path.Contains("/NPC/") || path.Contains("/Npc/")) Wrap(path, "Assets/Resources/Characters/npc_" + g.name + ".prefab");
+                    else if (female && !haveF) { Wrap(path, "Assets/Resources/Characters/female.prefab"); haveF = true; }
                     else if (!female && !haveM) { Wrap(path, "Assets/Resources/Characters/male.prefab"); haveM = true; }
+                    else Wrap(path, "Assets/Resources/Characters/hero_" + g.name + ".prefab");   // extra playable heroes
+                }
+            WrapFolder("Assets/Models/Animals", "Assets/Resources/Animals");
+            if (Directory.Exists("Assets/Models/Weapons"))
+                foreach (string f in Directory.GetFiles("Assets/Models/Weapons", "*.*", SearchOption.AllDirectories))
+                {
+                    if (f.EndsWith(".meta")) continue;
+                    string path = f.Replace('\\', '/');
+                    if (Path.GetFileNameWithoutExtension(path).ToLowerInvariant().Contains("katana") && AssetDatabase.LoadAssetAtPath<GameObject>(path) != null)
+                    { Directory.CreateDirectory("Assets/Resources/Weapons"); Wrap(path, "Assets/Resources/Weapons/katana.prefab"); break; }
                 }
             if (Directory.Exists("Assets/Models/Trees"))
                 foreach (string f in Directory.GetFiles("Assets/Models/Trees", "*.*", SearchOption.AllDirectories))
@@ -155,6 +166,19 @@ namespace RunakRC.EditorTools
                     Wrap(path, "Assets/Resources/Trees/" + Path.GetFileNameWithoutExtension(path) + ".prefab");
                 }
             Debug.Log("RunakRC characters: male=" + haveM + " female=" + haveF + ", animation files in Resources/Animations: " + Directory.GetFiles("Assets/Resources/Animations").Length / 2);
+        }
+
+        static void WrapFolder(string from, string to)
+        {
+            if (!Directory.Exists(from)) return;
+            Directory.CreateDirectory(to);
+            foreach (string f in Directory.GetFiles(from, "*.*", SearchOption.AllDirectories))
+            {
+                if (f.EndsWith(".meta")) continue;
+                string path = f.Replace('\\', '/');
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) continue;
+                Wrap(path, to + "/" + Path.GetFileNameWithoutExtension(path) + ".prefab");
+            }
         }
 
         static bool Has(string s, string[] words)

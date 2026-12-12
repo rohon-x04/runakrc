@@ -34,6 +34,11 @@ rotate the camera by dragging the right side, and get back in. **EMOTES** opens 
 - Trees: `Assets/Models/Trees` (optional). Run **RunakRC > Setup Imported Assets** afterwards.
 I cannot create anime character models or 100 motion-captured animations myself - those come from your downloads. Without them a coloured placeholder character is used.
 
+### Katana, powers, NPCs, animals
+On foot you carry a glowing katana: **SLASH** (Z), **WAVE** (X, shoots an energy slash wave) and **DASH** (C). The POWER bar refills by itself and when you hit things.
+Pedestrians use your `Characters/NPC` models with walk/run/idle animation (only near you, to keep phones fast); deer and boar wander the jungle and run away.
+Traffic cars are driven by AI along the city roads. Real-life cars, buildings and city models come from the packs in ASSETS.md - I cannot create them myself.
+
 ## Code map (`Assets/Scripts`)
 `Core` stats + save | `ArcadeCar` drift/nitro physics | `CarBuilder` procedural/prefab cars | `Race` tracks, AI, career | `OpenWorld` city, traffic, peds, missions | `MenuMode` menu, career, garage | `Game` bootstrap, camera, touch | `UIKit`, `Gfx`, `Audio` helpers | `Editor/BuildScript` project prep + APK build.
 

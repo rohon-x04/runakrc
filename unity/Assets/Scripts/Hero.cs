@@ -90,6 +90,31 @@ namespace RunakRC
         public bool run, jumpReq;
         public float camYaw;
         public AnimationClip[] emotes = new AnimationClip[0];
+        // combat / powers
+        public System.Action<Vector3, Vector3> onSlash, onWave;
+        public bool attackReq, dashReq, waveReq;
+        public float energy = 1f;
+        GameObject katana;
+        AnimationClip slashClip, dashClip;
+        float atkCd, dashT, dashCd, swing;
+        bool handKatana;
+
+        static System.Collections.Generic.List<string> roster;
+        public static System.Collections.Generic.List<string> Roster()
+        {
+            if (roster == null)
+            {
+                roster = new System.Collections.Generic.List<string>();
+                foreach (GameObject g in Resources.LoadAll<GameObject>("Characters"))
+                    if (!g.name.StartsWith("npc")) roster.Add(g.name);
+                roster.Sort((a, b) => string.Compare(a, b, System.StringComparison.Ordinal));
+                if (roster.Remove("female")) roster.Insert(0, "female");
+                if (roster.Remove("male")) roster.Insert(0, "male");
+                if (roster.Count == 0) { roster.Add("male"); roster.Add("female"); }
+            }
+            return roster;
+        }
+
 
         float vy, emoteT;
         AnimationClip idle, walk, jog, jump, fall;
@@ -98,14 +123,15 @@ namespace RunakRC
 
         public static Hero Spawn(int which, Vector3 pos)
         {
-            GameObject root = new GameObject(which == 0 ? "HeroMale" : "HeroFemale");
+            which = which % Roster().Count;
+            GameObject root = new GameObject("Hero_" + Roster()[which]);
             root.transform.position = pos;
             Hero h = root.AddComponent<Hero>();
             h.cc = root.AddComponent<CharacterController>();
             h.cc.height = 1.8f; h.cc.radius = 0.35f; h.cc.center = new Vector3(0, 0.9f, 0);
             h.cc.stepOffset = 0.4f; h.cc.slopeLimit = 55f; h.cc.skinWidth = 0.05f;
 
-            GameObject prefab = Resources.Load<GameObject>("Characters/" + (which == 0 ? "male" : "female"));
+            GameObject prefab = Resources.Load<GameObject>("Characters/" + Roster()[which]);
             if (prefab != null)
             {
                 GameObject inst = Object.Instantiate(prefab, root.transform);
@@ -140,6 +166,8 @@ namespace RunakRC
                 h.jump = h.anim.Find("jump");
                 h.fall = h.anim.Find("fall", "jump");
                 h.emotes = h.anim.clips;
+                h.slashClip = h.anim.Find("slash", "sword", "attack", "katana");
+                h.dashClip = h.anim.Find("dash", "roll", "dodge");
             }
             else
             {
@@ -147,14 +175,53 @@ namespace RunakRC
                 h.placeholder = true;
                 GameObject m = new GameObject("Placeholder");
                 m.transform.SetParent(root.transform, false);
-                Color body = which == 0 ? new Color(0.2f, 0.4f, 0.9f) : new Color(0.95f, 0.4f, 0.7f);
+                Color body = which % 2 == 0 ? new Color(0.2f, 0.4f, 0.9f) : new Color(0.95f, 0.4f, 0.7f);
                 Prim.Make(PrimitiveType.Capsule, m.transform, new Vector3(0, 0.75f, 0), new Vector3(0.55f, 0.75f, 0.55f), Mats.Lit(body, 0.2f, 0f), false, "Body");
                 Prim.Make(PrimitiveType.Sphere, m.transform, new Vector3(0, 1.62f, 0), new Vector3(0.4f, 0.4f, 0.4f), Mats.Lit(new Color(0.95f, 0.8f, 0.7f), 0.2f, 0f), false, "Head");
-                Prim.Make(PrimitiveType.Sphere, m.transform, new Vector3(0, 1.72f, -0.02f), new Vector3(0.44f, 0.3f, 0.44f), Mats.Lit(which == 0 ? new Color(0.1f, 0.1f, 0.15f) : new Color(0.6f, 0.2f, 0.9f), 0.3f, 0f), false, "Hair");
+                Prim.Make(PrimitiveType.Sphere, m.transform, new Vector3(0, 1.72f, -0.02f), new Vector3(0.44f, 0.3f, 0.44f), Mats.Lit(which % 2 == 0 ? new Color(0.1f, 0.1f, 0.15f) : new Color(0.6f, 0.2f, 0.9f), 0.3f, 0f), false, "Hair");
                 h.model = m.transform;
             }
+            h.katana = BuildKatana(h);
             return h;
         }
+
+        static GameObject BuildKatana(Hero h)
+        {
+            GameObject prefab = Resources.Load<GameObject>("Weapons/katana");
+            GameObject k;
+            if (prefab != null) { k = Object.Instantiate(prefab); Buildings.Strip(k); }
+            else
+            {
+                k = new GameObject("Katana");
+                Material steel = Mats.Lit(new Color(0.85f, 0.88f, 0.95f), 0.9f, 0.9f);
+                Material dark = Mats.Lit(new Color(0.08f, 0.06f, 0.1f), 0.3f, 0f);
+                Material gold = Mats.Lit(Pal.Gold, 0.7f, 0.8f);
+                Prim.Make(PrimitiveType.Cube, k.transform, new Vector3(0, 0, 0.12f), new Vector3(0.035f, 0.035f, 0.28f), dark, false, "Handle");
+                Prim.Make(PrimitiveType.Cube, k.transform, new Vector3(0, 0, 0.27f), new Vector3(0.11f, 0.012f, 0.05f), gold, false, "Tsuba");
+                Prim.Make(PrimitiveType.Cube, k.transform, new Vector3(0, 0, 0.75f), new Vector3(0.012f, 0.04f, 0.95f), steel, false, "Blade");
+                GameObject glow = Prim.Make(PrimitiveType.Cube, k.transform, new Vector3(0, 0.02f, 0.75f), new Vector3(0.016f, 0.01f, 0.95f), Mats.Glow(new Color(0.3f, 0.9f, 1f, 0.8f)), false, "Edge");
+                glow.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            Animator an = h.model != null ? h.model.GetComponentInChildren<Animator>() : null;
+            Transform hand = (an != null && an.isHuman) ? an.GetBoneTransform(HumanBodyBones.RightHand) : null;
+            if (hand != null)
+            {
+                k.transform.SetParent(hand, false);
+                k.transform.localScale = Vector3.one / Mathf.Max(0.001f, hand.lossyScale.x);
+                k.transform.localPosition = new Vector3(0, 0.04f, 0);
+                k.transform.localRotation = Quaternion.Euler(-90f, 0, 0);   // blade along the hand bone; adjust if your rig differs
+                h.handKatana = true;
+            }
+            else
+            {
+                k.transform.SetParent(h.transform, false);
+                k.transform.localPosition = new Vector3(0.32f, 1.0f, 0.25f);
+                k.transform.localRotation = Quaternion.identity;
+            }
+            return k;
+        }
+
+        public void AddEnergy(float e) { energy = Mathf.Clamp01(energy + e); }
 
         public void PlayEmote(AnimationClip c)
         {
@@ -166,6 +233,39 @@ namespace RunakRC
         void Update()
         {
             float dt = Time.deltaTime;
+            energy = Mathf.Clamp01(energy + 0.04f * dt);
+            if (atkCd > 0) atkCd -= dt;
+            if (dashCd > 0) dashCd -= dt;
+            if (attackReq && atkCd <= 0)
+            {
+                atkCd = 0.5f; swing = 0.3f;
+                if (anim != null && slashClip != null) PlayEmote(slashClip);
+                if (onSlash != null) onSlash(transform.position + Vector3.up, transform.forward);
+            }
+            if (waveReq && energy >= 0.5f && atkCd <= 0.25f)
+            {
+                energy -= 0.5f; atkCd = 0.6f; swing = 0.3f;
+                if (anim != null && slashClip != null) PlayEmote(slashClip);
+                if (onWave != null) onWave(transform.position + Vector3.up * 1.1f, transform.forward);
+            }
+            if (dashReq && energy >= 0.25f && dashCd <= 0)
+            {
+                energy -= 0.25f; dashCd = 0.6f; dashT = 0.18f;
+                if (anim != null && dashClip != null) PlayEmote(dashClip);
+            }
+            attackReq = waveReq = dashReq = false;
+            if (swing > 0)
+            {
+                swing -= dt;
+                if (!handKatana && katana != null) katana.transform.localRotation = Quaternion.Euler(0, Mathf.Lerp(-70f, 70f, 1f - Mathf.Clamp01(swing / 0.3f)), 0);
+                if (swing <= 0 && !handKatana && katana != null) katana.transform.localRotation = Quaternion.identity;
+            }
+            if (dashT > 0)
+            {
+                dashT -= dt;
+                cc.Move(transform.forward * 42f * dt + Vector3.down * 2f * dt);
+                return;
+            }
             Vector3 dir = Quaternion.Euler(0, camYaw, 0) * new Vector3(move.x, 0, move.y);
             float mag = Mathf.Clamp01(move.magnitude);
             float speed = mag < 0.05f ? 0f : (run ? 6.8f : (mag > 0.6f ? 4.6f : 2.2f));

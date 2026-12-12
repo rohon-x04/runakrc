@@ -10,7 +10,20 @@ namespace RunakRC
         const int H = 3;
 
         class Traffic { public Transform t; public Vector3 heading; public float speed, target, wait, ignore; public int lastKey = -1; }
-        class Ped { public Transform t; public Vector3 c; public float h, s, dir = 1f, down; public float baseY; }
+        class Ped
+        {
+            public Transform t; public Vector3 c; public float h, s, dir = 1f, down; public float baseY;
+            public GameObject body, npc; public AnimPlayer ap;
+            public AnimationClip cWalk, cRun, cIdle;
+        }
+        class Wave { public Transform t; public Vector3 dir; public float life; }
+        Terrain terrain;
+        List<Animal> animals = new List<Animal>();
+        List<Wave> waves = new List<Wave>();
+        GameObject[] npcPrefabs;
+        AnimationClip[] allClips;
+        RectTransform powerFill;
+        bool atkReq, dashReq, waveReq;
 
         System.Random rnd = new System.Random(7);
         ArcadeCar me;
@@ -47,7 +60,9 @@ namespace RunakRC
             SpawnPlayer();
             SpawnHero();
             SpawnTraffic(22);
-            SpawnPeds(70);
+            LoadNpcAssets();
+            SpawnPeds(60);
+            SpawnAnimals(36);
             SpawnCoins(110);
             BuildHud();
             NewMission();
@@ -70,7 +85,7 @@ namespace RunakRC
             Transform city = Game.Child(root.transform, "City");
             float ext = H * P + RW / 2f;
             PhysicMaterial pm = new PhysicMaterial("g"); pm.dynamicFriction = 0f; pm.staticFriction = 0f; pm.frictionCombine = PhysicMaterialCombine.Minimum;
-            Jungle.Build(city, ext + 10f, rnd, pm);
+            terrain = Jungle.Build(city, ext + 10f, rnd, pm);
 
             float len = 2 * H * P + RW;
             Material roadM = Mats.Textured(Tex.Road(true), new Vector2(1, len / 32f), Color.white, 0.25f);
@@ -183,6 +198,16 @@ namespace RunakRC
             }
         }
 
+        void LoadNpcAssets()
+        {
+            List<GameObject> npcs = new List<GameObject>();
+            foreach (GameObject c in Resources.LoadAll<GameObject>("Characters")) if (c.name.StartsWith("npc")) npcs.Add(c);
+            npcPrefabs = npcs.ToArray();
+            List<AnimationClip> good = new List<AnimationClip>();
+            foreach (AnimationClip c in Resources.LoadAll<AnimationClip>("Animations")) if (c != null && !c.name.StartsWith("__preview")) good.Add(c);
+            allClips = good.ToArray();
+        }
+
         void SpawnPeds(int n)
         {
             Material head = Mats.Lit(new Color(0.9f, 0.72f, 0.58f), 0.2f, 0f);
@@ -197,11 +222,103 @@ namespace RunakRC
                 GameObject go = new GameObject("Ped");
                 go.transform.SetParent(root.transform, false);
                 Color shirt = Color.HSVToRGB((float)rnd.NextDouble(), 0.6f, 0.8f);
-                Prim.Make(PrimitiveType.Capsule, go.transform, new Vector3(0, 0.7f, 0), new Vector3(0.5f, 0.7f, 0.5f), Mats.Lit(shirt, 0.1f, 0f), false, "Body");
-                Prim.Make(PrimitiveType.Sphere, go.transform, new Vector3(0, 1.55f, 0), new Vector3(0.36f, 0.36f, 0.36f), head, false, "Head");
+                GameObject body = new GameObject("Placeholder");
+                body.transform.SetParent(go.transform, false);
+                Prim.Make(PrimitiveType.Capsule, body.transform, new Vector3(0, 0.7f, 0), new Vector3(0.5f, 0.7f, 0.5f), Mats.Lit(shirt, 0.1f, 0f), false, "Body");
+                Prim.Make(PrimitiveType.Sphere, body.transform, new Vector3(0, 1.55f, 0), new Vector3(0.36f, 0.36f, 0.36f), head, false, "Head");
+                p.body = body;
                 p.t = go.transform;
                 p.baseY = 0.08f;
+                go.transform.position = Ring(p, p.s);
                 peds.Add(p);
+            }
+        }
+
+        void SpawnAnimals(int n)
+        {
+            GameObject[] prefabs = Resources.LoadAll<GameObject>("Animals");
+            float lo = H * P + RW / 2f + 50f, hi = Jungle.Half - 70f;
+            for (int k = 0; k < n; k++)
+            {
+                float x = Mathf.Lerp(lo, hi, (float)rnd.NextDouble()) * (rnd.Next(2) == 0 ? -1f : 1f);
+                float z = Mathf.Lerp(-hi, hi, (float)rnd.NextDouble());
+                if (rnd.Next(2) == 0) { float tmp = x; x = z; z = tmp; }
+                Vector3 pos = new Vector3(x, 0, z);
+                pos.y = terrain != null ? terrain.SampleHeight(pos) : 0f;
+                animals.Add(Animal.Make(root.transform, pos, rnd, prefabs, terrain));
+            }
+        }
+
+        void SpawnNpcModel(Ped p)
+        {
+            GameObject inst = Object.Instantiate(npcPrefabs[rnd.Next(npcPrefabs.Length)], p.t);
+            Buildings.Strip(inst);
+            inst.transform.localPosition = Vector3.zero;
+            inst.transform.localRotation = Quaternion.identity;
+            Buildings.FitHeight(inst, 1.72f);
+            Animator an = inst.GetComponentInChildren<Animator>();
+            if (an == null) an = inst.AddComponent<Animator>();
+            an.applyRootMotion = false;
+            p.ap = inst.AddComponent<AnimPlayer>();
+            p.ap.Init(an, allClips);
+            p.cWalk = p.ap.Find("walk"); p.cRun = p.ap.Find("run", "jog", "sprint"); p.cIdle = p.ap.Find("idle", "stand");
+            p.npc = inst;
+            p.body.SetActive(false);
+        }
+
+        void KnockPed(Ped p)
+        {
+            if (p.down > 0) return;
+            p.down = 3f;
+            p.t.rotation = Quaternion.Euler(80f, p.t.eulerAngles.y, 0);
+            p.t.position = Ring(p, p.s) + Vector3.up * 0.35f;
+            Sfx.Crash(0.3f);
+        }
+
+        void OnSlash(Vector3 origin, Vector3 fwd)
+        {
+            int hits = 0;
+            foreach (Ped p in peds)
+            {
+                Vector3 d = p.t.position - origin; d.y = 0;
+                if (p.down <= 0 && d.magnitude < 3.2f && Vector3.Dot(d.normalized, fwd) > 0.1f) { KnockPed(p); hits++; }
+            }
+            foreach (Animal a in animals)
+            {
+                Vector3 d = a.t.position - origin; d.y = 0;
+                if (a.down <= 0 && d.magnitude < 3.2f && Vector3.Dot(d.normalized, fwd) > 0.1f) { a.Knock(); hits++; }
+            }
+            if (hits > 0) hero.AddEnergy(0.08f * hits);
+            Sfx.Nitro();
+        }
+
+        void OnWave(Vector3 origin, Vector3 fwd)
+        {
+            GameObject w = Prim.Make(PrimitiveType.Cube, root.transform, origin + fwd * 1.5f, new Vector3(5f, 0.08f, 0.5f), Mats.Glow(new Color(0.3f, 0.9f, 1f, 0.7f)), false, "Wave");
+            w.transform.rotation = Quaternion.LookRotation(fwd);
+            w.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            waves.Add(new Wave { t = w.transform, dir = fwd, life = 1.1f });
+            Sfx.Nitro();
+        }
+
+        void UpdateWaves(float dt)
+        {
+            for (int i = waves.Count - 1; i >= 0; i--)
+            {
+                Wave w = waves[i];
+                w.life -= dt;
+                w.t.position += w.dir * 34f * dt;
+                foreach (Ped p in peds)
+                {
+                    Vector3 d = p.t.position - w.t.position; d.y = 0;
+                    if (p.down <= 0 && d.magnitude < 4f) KnockPed(p);
+                }
+                foreach (Animal a in animals)
+                {
+                    Vector3 d = a.t.position - w.t.position; d.y = 0;
+                    if (a.down <= 0 && d.magnitude < 4f) a.Knock();
+                }
+                if (w.life <= 0) { Object.Destroy(w.t.gameObject); waves.RemoveAt(i); }
             }
         }
 
@@ -353,6 +470,8 @@ namespace RunakRC
             TickControls(dt);
             UpdateTraffic(dt);
             UpdatePeds(dt);
+            UpdateAnimals(dt);
+            UpdateWaves(dt);
             UpdateCoins(dt);
             TickMission(dt);
 
@@ -395,6 +514,8 @@ namespace RunakRC
         {
             hero = Hero.Spawn(Save.hero, me.transform.position + new Vector3(-3f, 0.2f, 0));
             hero.transform.SetParent(root.transform, true);
+            hero.onSlash = OnSlash;
+            hero.onWave = OnWave;
             hero.gameObject.SetActive(false);
         }
 
@@ -405,6 +526,12 @@ namespace RunakRC
             UI.Btn(p, "JUMP", UI.V(0.84f, 0.06f), UI.V(0.97f, 0.22f), new Color(0.2f, 0.8f, 0.4f, 0.7f), () => jumpReq = true, 34);
             Button rb = UI.Btn(p, "RUN", UI.V(0.70f, 0.06f), UI.V(0.83f, 0.18f), new Color(0.9f, 0.6f, 0.1f, 0.7f), null, 34);
             rb.onClick.AddListener(() => { runToggle = !runToggle; rb.GetComponentInChildren<Text>().text = runToggle ? "RUN ON" : "RUN"; });
+            UI.Btn(p, "SLASH", UI.V(0.84f, 0.24f), UI.V(0.97f, 0.40f), new Color(0.9f, 0.2f, 0.3f, 0.8f), () => atkReq = true, 34);
+            UI.Btn(p, "WAVE", UI.V(0.70f, 0.20f), UI.V(0.83f, 0.32f), new Color(0.2f, 0.7f, 0.95f, 0.8f), () => waveReq = true, 34);
+            UI.Btn(p, "DASH", UI.V(0.70f, 0.34f), UI.V(0.83f, 0.46f), new Color(0.5f, 0.3f, 0.95f, 0.8f), () => dashReq = true, 34);
+            UI.Label(p, "POWER", 24, TextAnchor.MiddleLeft, UI.V(0.02f, 0.80f), UI.V(0.1f, 0.84f), new Color(1, 1, 1, 0.8f));
+            UI.Panel(p, UI.V(0.1f, 0.805f), UI.V(0.3f, 0.835f), new Color(0, 0, 0, 0.5f), "PowerBack");
+            powerFill = UI.Panel(p, UI.V(0.1f, 0.805f), UI.V(0.3f, 0.835f), new Color(0.3f, 0.9f, 1f, 0.95f), "PowerFill").rectTransform;
             UI.Btn(p, "EMOTES", UI.V(0.26f, 0.06f), UI.V(0.40f, 0.17f), new Color(0.7f, 0.3f, 0.9f, 0.75f), () => ShowEmotes(0), 28);
         }
 
@@ -473,6 +600,9 @@ namespace RunakRC
                     if (Input.GetKey(KeyCode.Q)) footYaw -= 100f * dt;
                     if (Input.GetKey(KeyCode.E)) footYaw += 100f * dt;
                     if (Input.GetKeyDown(KeyCode.F)) ToggleCar();
+                    if (Input.GetKeyDown(KeyCode.Z)) atkReq = true;
+                    if (Input.GetKeyDown(KeyCode.X)) waveReq = true;
+                    if (Input.GetKeyDown(KeyCode.C)) dashReq = true;
                 }
                 catch { }
                 footYaw += look.delta.x * 0.18f;
@@ -483,6 +613,9 @@ namespace RunakRC
                 hero.move = Vector2.ClampMagnitude(mv, 1f);
                 hero.run = runToggle || Input.GetKey(KeyCode.LeftShift);
                 hero.jumpReq |= jumpReq; jumpReq = false;
+                hero.attackReq |= atkReq; hero.waveReq |= waveReq; hero.dashReq |= dashReq;
+                atkReq = waveReq = dashReq = false;
+                powerFill.anchorMax = new Vector2(0.1f + 0.2f * hero.energy, 0.835f);
                 float dc = (hero.transform.position - me.transform.position).magnitude;
                 actLbl.text = dc < 6f ? "ENTER CAR" : "CAR " + Mathf.RoundToInt(dc) + "m";
                 Sfx.engine.rpm = 0f; Sfx.engine.load = 0f; Sfx.engine.boost = false;
@@ -568,15 +701,22 @@ namespace RunakRC
             Vector3 pp = ActorPos;
             foreach (Ped p in peds)
             {
-                if (p.down > 0)
-                {
-                    p.down -= dt;
-                    if (p.down <= 0) { p.t.rotation = Quaternion.identity; p.t.position = Ring(p, p.s); }
-                    continue;
-                }
                 Vector3 here = Ring(p, p.s);
                 Vector3 dd = here - pp; dd.y = 0;
                 float dist = dd.magnitude;
+                // animated NPC models only exist near the player
+                if (npcPrefabs.Length > 0)
+                {
+                    if (p.npc == null && dist < 70f) SpawnNpcModel(p);
+                    else if (p.npc != null && dist > 105f) { Object.Destroy(p.npc); p.npc = null; p.ap = null; p.body.SetActive(false); }
+                    if (p.npc == null && p.body.activeSelf) p.body.SetActive(false);
+                }
+                if (p.down > 0)
+                {
+                    p.down -= dt;
+                    if (p.down <= 0) { p.t.rotation = Quaternion.identity; p.t.position = here; }
+                    continue;
+                }
                 float speed = 1.3f;
                 if (dist < 16f)
                 {
@@ -587,17 +727,22 @@ namespace RunakRC
                 p.s += p.dir * speed * dt;
                 Vector3 next = Ring(p, p.s);
                 Vector3 mv = next - here; mv.y = 0;
-                p.t.position = next + Vector3.up * (p.baseY + Mathf.Abs(Mathf.Sin(Time.time * speed * 2f)) * 0.05f);
-                if (mv.sqrMagnitude > 1e-6f) p.t.rotation = Quaternion.LookRotation(mv.normalized * (p.dir >= 0 ? 1f : 1f));
+                p.t.position = next + Vector3.up * (p.baseY + (p.ap == null ? Mathf.Abs(Mathf.Sin(Time.time * speed * 2f)) * 0.05f : 0f));
+                if (mv.sqrMagnitude > 1e-6f) p.t.rotation = Quaternion.LookRotation(mv.normalized);
+                if (p.ap != null)
+                    p.ap.Play(speed > 3f ? (p.cRun ?? p.cWalk ?? p.cIdle) : (p.cWalk ?? p.cIdle), true, 0.2f);
                 if (!onFoot && dist < 2.6f && Mathf.Abs(me.fwdSpeed) > 7f)
                 {
-                    p.down = 3f;
-                    p.t.rotation = Quaternion.Euler(80f, p.t.eulerAngles.y, 0);
-                    p.t.position = next + Vector3.up * 0.35f;
-                    Sfx.Crash(0.4f);
+                    KnockPed(p);
                     Say("WATCH OUT!", 1f);
                 }
             }
+        }
+
+        void UpdateAnimals(float dt)
+        {
+            Vector3 pp = ActorPos;
+            foreach (Animal a in animals) a.Tick(pp, dt, rnd);
         }
 
         void UpdateCoins(float dt)
