@@ -1,0 +1,202 @@
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
+
+namespace RunakRC
+{
+    /// <summary>Plays any number of humanoid AnimationClips by name with cross-fades (no AnimatorController needed).
+    /// Put clips (e.g. Mixamo FBX) in Assets/Resources/Animations and they are all picked up.</summary>
+    public class AnimPlayer : MonoBehaviour
+    {
+        PlayableGraph graph;
+        AnimationMixerPlayable mixer;
+        AnimationClipPlayable[] slot = new AnimationClipPlayable[2];
+        AnimationClip[] slotClip = new AnimationClip[2];
+        bool[] used = new bool[2];
+        int cur = -1, prev = -1;
+        float blend = 1f, fadeDur = 0.2f;
+        bool loop, ready;
+        public AnimationClip[] clips = new AnimationClip[0];
+        public AnimationClip Current;
+
+        public void Init(Animator a, AnimationClip[] all)
+        {
+            clips = all ?? new AnimationClip[0];
+            graph = PlayableGraph.Create("RunakHero");
+            graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
+            mixer = AnimationMixerPlayable.Create(graph, 2);
+            AnimationPlayableOutput output = AnimationPlayableOutput.Create(graph, "anim", a);
+            output.SetSourcePlayable(mixer);
+            graph.Play();
+            ready = true;
+        }
+
+        public AnimationClip Find(params string[] keys)
+        {
+            foreach (string k in keys)
+                foreach (AnimationClip c in clips)
+                    if (c != null && c.name.ToLowerInvariant() == k) return c;
+            foreach (string k in keys)
+                foreach (AnimationClip c in clips)
+                    if (c != null && c.name.ToLowerInvariant().Contains(k)) return c;
+            return null;
+        }
+
+        public void Play(AnimationClip c, bool looping, float fade = 0.2f)
+        {
+            if (!ready || c == null) return;
+            if (looping && c == Current && cur >= 0) return;
+            int next = cur == 0 ? 1 : 0;
+            if (used[next]) { mixer.DisconnectInput(next); slot[next].Destroy(); used[next] = false; }
+            slot[next] = AnimationClipPlayable.Create(graph, c);
+            mixer.ConnectInput(next, slot[next], 0);
+            used[next] = true; slotClip[next] = c;
+            prev = cur;
+            cur = next;
+            Current = c; loop = looping;
+            fadeDur = fade;
+            blend = prev < 0 ? 1f : 0f;
+            mixer.SetInputWeight(cur, blend);
+        }
+
+        public bool Finished
+        {
+            get { return !ready || cur < 0 || loop || slot[cur].GetTime() >= slotClip[cur].length - 0.03; }
+        }
+
+        void Update()
+        {
+            if (!ready || cur < 0) return;
+            blend = Mathf.Min(1f, blend + Time.deltaTime / Mathf.Max(0.01f, fadeDur));
+            mixer.SetInputWeight(cur, blend);
+            if (prev >= 0 && used[prev])
+            {
+                mixer.SetInputWeight(prev, 1f - blend);
+                if (blend >= 1f) { mixer.DisconnectInput(prev); slot[prev].Destroy(); used[prev] = false; prev = -1; }
+            }
+            if (loop && slot[cur].GetTime() >= slotClip[cur].length - 0.03) slot[cur].SetTime(0);
+        }
+
+        void OnDestroy() { if (graph.IsValid()) graph.Destroy(); }
+    }
+
+    /// <summary>Third-person on-foot character (anime male / female from Resources/Characters/male|female).</summary>
+    public class Hero : MonoBehaviour
+    {
+        public CharacterController cc;
+        public AnimPlayer anim;
+        public Transform model;
+        public Vector2 move;        // x right, y forward (camera relative)
+        public bool run, jumpReq;
+        public float camYaw;
+        public AnimationClip[] emotes = new AnimationClip[0];
+
+        float vy, emoteT;
+        AnimationClip idle, walk, jog, jump, fall;
+        bool placeholder;
+        static bool warned;
+
+        public static Hero Spawn(int which, Vector3 pos)
+        {
+            GameObject root = new GameObject(which == 0 ? "HeroMale" : "HeroFemale");
+            root.transform.position = pos;
+            Hero h = root.AddComponent<Hero>();
+            h.cc = root.AddComponent<CharacterController>();
+            h.cc.height = 1.8f; h.cc.radius = 0.35f; h.cc.center = new Vector3(0, 0.9f, 0);
+            h.cc.stepOffset = 0.4f; h.cc.slopeLimit = 55f; h.cc.skinWidth = 0.05f;
+
+            GameObject prefab = Resources.Load<GameObject>("Characters/" + (which == 0 ? "male" : "female"));
+            if (prefab != null)
+            {
+                GameObject inst = Object.Instantiate(prefab, root.transform);
+                Buildings.Strip(inst);
+                inst.transform.localPosition = Vector3.zero;
+                inst.transform.localRotation = Quaternion.identity;
+                Renderer[] rs = inst.GetComponentsInChildren<Renderer>();
+                if (rs.Length > 0)
+                {
+                    Bounds b = rs[0].bounds;
+                    for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+                    float k = 1.75f / Mathf.Max(0.1f, b.size.y);
+                    inst.transform.localScale *= k;
+                    b = rs[0].bounds;
+                    for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+                    inst.transform.position += new Vector3(pos.x - b.center.x, pos.y - b.min.y, pos.z - b.center.z);
+                }
+                h.model = inst.transform;
+                Animator an = inst.GetComponentInChildren<Animator>();
+                if (an == null) an = inst.AddComponent<Animator>();
+                an.applyRootMotion = false;
+                h.anim = root.AddComponent<AnimPlayer>();
+                AnimationClip[] all = Resources.LoadAll<AnimationClip>("Animations");
+                System.Collections.Generic.List<AnimationClip> good = new System.Collections.Generic.List<AnimationClip>();
+                foreach (AnimationClip c in all) if (c != null && !c.name.StartsWith("__preview")) good.Add(c);
+                h.anim.Init(an, good.ToArray());
+                if (good.Count == 0 && !warned) { warned = true; Debug.LogWarning("RunakRC: no animation clips in Assets/Resources/Animations (run RunakRC > Setup Imported Assets)."); }
+                if (an.avatar == null || !an.avatar.isHuman) Debug.LogWarning("RunakRC: character model has no Humanoid avatar, animations will not play. Import it as Humanoid (Setup Imported Assets does this for FBX).");
+                h.idle = h.anim.Find("idle", "stand", "breath");
+                h.walk = h.anim.Find("walk");
+                h.jog = h.anim.Find("run", "jog", "sprint");
+                h.jump = h.anim.Find("jump");
+                h.fall = h.anim.Find("fall", "jump");
+                h.emotes = h.anim.clips;
+            }
+            else
+            {
+                if (!warned) { warned = true; Debug.LogWarning("RunakRC: no character in Assets/Resources/Characters (male.prefab / female.prefab). Using a placeholder."); }
+                h.placeholder = true;
+                GameObject m = new GameObject("Placeholder");
+                m.transform.SetParent(root.transform, false);
+                Color body = which == 0 ? new Color(0.2f, 0.4f, 0.9f) : new Color(0.95f, 0.4f, 0.7f);
+                Prim.Make(PrimitiveType.Capsule, m.transform, new Vector3(0, 0.75f, 0), new Vector3(0.55f, 0.75f, 0.55f), Mats.Lit(body, 0.2f, 0f), false, "Body");
+                Prim.Make(PrimitiveType.Sphere, m.transform, new Vector3(0, 1.62f, 0), new Vector3(0.4f, 0.4f, 0.4f), Mats.Lit(new Color(0.95f, 0.8f, 0.7f), 0.2f, 0f), false, "Head");
+                Prim.Make(PrimitiveType.Sphere, m.transform, new Vector3(0, 1.72f, -0.02f), new Vector3(0.44f, 0.3f, 0.44f), Mats.Lit(which == 0 ? new Color(0.1f, 0.1f, 0.15f) : new Color(0.6f, 0.2f, 0.9f), 0.3f, 0f), false, "Hair");
+                h.model = m.transform;
+            }
+            return h;
+        }
+
+        public void PlayEmote(AnimationClip c)
+        {
+            if (anim == null || c == null) return;
+            anim.Play(c, false, 0.25f);
+            emoteT = Mathf.Max(1f, c.length);
+        }
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            Vector3 dir = Quaternion.Euler(0, camYaw, 0) * new Vector3(move.x, 0, move.y);
+            float mag = Mathf.Clamp01(move.magnitude);
+            float speed = mag < 0.05f ? 0f : (run ? 6.8f : (mag > 0.6f ? 4.6f : 2.2f));
+            bool grounded = cc.isGrounded;
+            if (grounded && vy < 0) vy = -2f;
+            if (jumpReq && grounded) { vy = 6.2f; emoteT = 0; }
+            jumpReq = false;
+            vy -= 18f * dt;
+            Vector3 v = dir.normalized * speed;
+            v.y = vy;
+            cc.Move(v * dt);
+            if (speed > 0.1f)
+            {
+                emoteT = 0;
+                Quaternion q = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.z));
+                transform.rotation = Quaternion.Slerp(transform.rotation, q, 1f - Mathf.Exp(-12f * dt));
+            }
+            if (emoteT > 0) emoteT -= dt;
+
+            if (placeholder)
+            {
+                model.localScale = new Vector3(1, 1f + (speed > 0.1f ? Mathf.Sin(Time.time * 12f) * 0.03f : 0f), 1);
+                return;
+            }
+            if (anim == null) return;
+            if (!grounded && vy > 0.5f) anim.Play(jump ?? idle, false, 0.1f);
+            else if (!grounded && vy < -3f) anim.Play(fall ?? idle, true, 0.15f);
+            else if (emoteT > 0 && !anim.Finished) { /* let the emote play */ }
+            else if (speed > 3.5f) anim.Play(jog ?? walk ?? idle, true);
+            else if (speed > 0.1f) anim.Play(walk ?? jog ?? idle, true);
+            else anim.Play(idle, true, 0.25f);
+        }
+    }
+}

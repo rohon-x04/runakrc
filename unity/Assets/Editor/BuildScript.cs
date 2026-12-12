@@ -40,6 +40,7 @@ namespace RunakRC.EditorTools
             MakeMat("Unlit", "Unlit/Color");
             MakeMat("Add", "Legacy Shaders/Particles/Additive");
             MakeMat("UnlitTex", "Unlit/Texture");
+            MakeMat("Terrain", "Nature/Terrain/Diffuse");
         }
 
         static void CreateScene()

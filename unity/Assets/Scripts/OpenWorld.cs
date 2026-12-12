@@ -14,6 +14,14 @@ namespace RunakRC
 
         System.Random rnd = new System.Random(7);
         ArcadeCar me;
+        Hero hero;
+        bool onFoot;
+        JoystickPad stick; LookPad look;
+        GameObject carPanel, footPanel, emotePanel;
+        Text actLbl;
+        int emotePage;
+        bool runToggle, jumpReq;
+        float footYaw;
         TouchControls touch;
         List<Traffic> cars = new List<Traffic>();
         List<Ped> peds = new List<Ped>();
@@ -34,9 +42,10 @@ namespace RunakRC
         public override void Begin(Game game)
         {
             base.Begin(game);
-            g.Theme(new Color(0.5f, 0.75f, 1f), new Color(0.75f, 0.86f, 0.96f), 0.0016f, new Color(0.62f, 0.66f, 0.75f), new Color(1f, 0.95f, 0.85f), 1.25f, new Vector3(50, -30, 0));
+            g.Theme(new Color(0.5f, 0.78f, 0.9f), new Color(0.62f, 0.8f, 0.72f), 0.0024f, new Color(0.62f, 0.66f, 0.75f), new Color(1f, 0.95f, 0.85f), 1.25f, new Vector3(50, -30, 0));
             BuildCity();
             SpawnPlayer();
+            SpawnHero();
             SpawnTraffic(22);
             SpawnPeds(70);
             SpawnCoins(110);
@@ -60,9 +69,8 @@ namespace RunakRC
         {
             Transform city = Game.Child(root.transform, "City");
             float ext = H * P + RW / 2f;
-            GameObject ground = Prim.Make(PrimitiveType.Cube, city, new Vector3(0, -0.5f, 0), new Vector3(2400, 1f, 2400), Mats.Lit(new Color(0.3f, 0.45f, 0.28f), 0.05f, 0f), true, "Ground");
             PhysicMaterial pm = new PhysicMaterial("g"); pm.dynamicFriction = 0f; pm.staticFriction = 0f; pm.frictionCombine = PhysicMaterialCombine.Minimum;
-            ground.GetComponent<BoxCollider>().sharedMaterial = pm;
+            Jungle.Build(city, ext + 10f, rnd, pm);
 
             float len = 2 * H * P + RW;
             Material roadM = Mats.Textured(Tex.Road(true), new Vector2(1, len / 32f), Color.white, 0.25f);
@@ -115,7 +123,7 @@ namespace RunakRC
                 }
             }
             // invisible boundary
-            float wallOff = ext + 8f;
+            float wallOff = Jungle.Half - 20f;
             Vector3[] pos = { new Vector3(wallOff, 5, 0), new Vector3(-wallOff, 5, 0), new Vector3(0, 5, wallOff), new Vector3(0, 5, -wallOff) };
             Vector3[] sz = { new Vector3(4, 10, wallOff * 2), new Vector3(4, 10, wallOff * 2), new Vector3(wallOff * 2, 10, 4), new Vector3(wallOff * 2, 10, 4) };
             for (int i = 0; i < 4; i++)
@@ -235,7 +243,10 @@ namespace RunakRC
         void BuildHud()
         {
             Transform u = g.ui.transform;
-            touch = new TouchControls(u);
+            carPanel = UI.Rect(u, "carPanel", Vector2.zero, Vector2.one).gameObject;
+            touch = new TouchControls(carPanel.transform);
+            footPanel = UI.Rect(u, "footPanel", Vector2.zero, Vector2.one).gameObject;
+            BuildFootUI(footPanel.transform);
             speedTxt = UI.Label(u, "", 72, TextAnchor.UpperRight, UI.V(0.70f, 0.80f), UI.V(0.90f, 0.99f), Color.white);
             UI.Label(u, "KM/H", 26, TextAnchor.UpperRight, UI.V(0.70f, 0.75f), UI.V(0.90f, 0.81f), new Color(1, 1, 1, 0.7f));
             UI.Panel(u, UI.V(0.70f, 0.70f), UI.V(0.90f, 0.74f), new Color(0, 0, 0, 0.5f), "NitroBack");
@@ -249,6 +260,8 @@ namespace RunakRC
             Image a = UI.Panel(u, UI.V(0.495f, 0.64f), UI.V(0.505f, 0.72f), Pal.Gold, "Arrow");
             arrow = a.rectTransform;
             arrow.pivot = new Vector2(0.5f, 0f);
+            Button act = UI.Btn(u, "ENTER CAR", UI.V(0.44f, 0.05f), UI.V(0.60f, 0.17f), new Color(0.2f, 0.6f, 0.9f, 0.85f), ToggleCar, 30);
+            actLbl = act.GetComponentInChildren<Text>();
             UI.Btn(u, "MENU", UI.V(0.90f, 0.90f), UI.V(0.99f, 0.99f), new Color(0, 0, 0, 0.5f), () => g.Go(new MenuMode()), 28);
             UI.Btn(u, "RESET", UI.V(0.80f, 0.90f), UI.V(0.89f, 0.99f), new Color(0, 0, 0, 0.5f), ResetCar, 28);
         }
@@ -310,7 +323,7 @@ namespace RunakRC
                 return;
             }
             mTime -= dt;
-            Vector3 d = mTarget - me.transform.position; d.y = 0;
+            Vector3 d = mTarget - ActorPos; d.y = 0;
             if (d.magnitude < 13f)
             {
                 if (mState == 1)
@@ -337,7 +350,7 @@ namespace RunakRC
         public override void Tick(float dt)
         {
             spin += dt * 220f;
-            me.input = touch.Read();
+            TickControls(dt);
             UpdateTraffic(dt);
             UpdatePeds(dt);
             UpdateCoins(dt);
@@ -347,10 +360,13 @@ namespace RunakRC
             if (stuck > 3f) { ResetCar(); stuck = 0; }
 
             if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) banner.text = ""; }
-            Sfx.engine.rpm = Mathf.Clamp01(Mathf.Abs(me.fwdSpeed) / Mathf.Max(1f, me.st.top));
-            Sfx.engine.load = me.input.throttle;
-            Sfx.engine.boost = me.nitroOn;
-            g.rig.extraFov = me.nitroOn ? 14f : Mathf.Clamp01(me.Kmh / 260f) * 6f;
+            if (!onFoot)
+            {
+                Sfx.engine.rpm = Mathf.Clamp01(Mathf.Abs(me.fwdSpeed) / Mathf.Max(1f, me.st.top));
+                Sfx.engine.load = me.input.throttle;
+                Sfx.engine.boost = me.nitroOn;
+            }
+            if (!onFoot) g.rig.extraFov = me.nitroOn ? 14f : Mathf.Clamp01(me.Kmh / 260f) * 6f;
 
             speedTxt.text = Mathf.RoundToInt(me.Kmh).ToString();
             nitFill.anchorMax = new Vector2(0.70f + 0.20f * Mathf.Clamp01(me.nitro), 0.74f);
@@ -359,7 +375,7 @@ namespace RunakRC
             {
                 missionTxt.text = rush ? "RUSH DELIVERY" : (mState == 1 ? "PICK UP THE PACKAGE" : "DELIVER THE PACKAGE");
                 timeTxt.text = Mathf.Max(0, Mathf.CeilToInt(mTime)) + "s";
-                Vector3 d = mTarget - me.transform.position; d.y = 0;
+                Vector3 d = mTarget - ActorPos; d.y = 0;
                 distTxt.text = Mathf.RoundToInt(d.magnitude) + " m   -   reward " + mReward;
                 float ang = Vector3.SignedAngle(g.cam.transform.forward - Vector3.up * g.cam.transform.forward.y, d, Vector3.up);
                 arrow.localRotation = Quaternion.Euler(0, 0, -ang);
@@ -370,6 +386,112 @@ namespace RunakRC
                 missionTxt.text = "NEXT MISSION SOON...";
                 timeTxt.text = ""; distTxt.text = "";
                 arrow.gameObject.SetActive(false);
+            }
+        }
+
+        Vector3 ActorPos { get { return onFoot ? hero.transform.position : me.transform.position; } }
+
+        void SpawnHero()
+        {
+            hero = Hero.Spawn(Save.hero, me.transform.position + new Vector3(-3f, 0.2f, 0));
+            hero.transform.SetParent(root.transform, true);
+            hero.gameObject.SetActive(false);
+        }
+
+        void BuildFootUI(Transform p)
+        {
+            stick = UI.Stick(p, UI.V(0.03f, 0.08f), UI.V(0.20f, 0.45f));
+            look = UI.Look(p, UI.V(0.45f, 0.25f), UI.V(0.98f, 0.9f));
+            UI.Btn(p, "JUMP", UI.V(0.84f, 0.06f), UI.V(0.97f, 0.22f), new Color(0.2f, 0.8f, 0.4f, 0.7f), () => jumpReq = true, 34);
+            Button rb = UI.Btn(p, "RUN", UI.V(0.70f, 0.06f), UI.V(0.83f, 0.18f), new Color(0.9f, 0.6f, 0.1f, 0.7f), null, 34);
+            rb.onClick.AddListener(() => { runToggle = !runToggle; rb.GetComponentInChildren<Text>().text = runToggle ? "RUN ON" : "RUN"; });
+            UI.Btn(p, "EMOTES", UI.V(0.26f, 0.06f), UI.V(0.40f, 0.17f), new Color(0.7f, 0.3f, 0.9f, 0.75f), () => ShowEmotes(0), 28);
+        }
+
+        void ShowEmotes(int page)
+        {
+            if (emotePanel != null) Object.Destroy(emotePanel);
+            AnimationClip[] all = hero.emotes;
+            emotePanel = UI.Panel(g.ui.transform, UI.V(0.15f, 0.12f), UI.V(0.85f, 0.88f), new Color(0, 0, 0, 0.85f), "Emotes").gameObject;
+            Transform p = emotePanel.transform;
+            int per = 12, pages = Mathf.Max(1, Mathf.CeilToInt(all.Length / (float)per));
+            emotePage = Mathf.Clamp(page, 0, pages - 1);
+            UI.Label(p, "EMOTES  " + (emotePage + 1) + "/" + pages + "   (" + all.Length + " animations)", 40, TextAnchor.MiddleCenter, UI.V(0.05f, 0.88f), UI.V(0.95f, 0.99f), Pal.Cyan);
+            if (all.Length == 0) UI.Label(p, "No animations yet.\nImport Mixamo FBX into Assets/Resources/Animations.", 34, TextAnchor.MiddleCenter, UI.V(0.05f, 0.3f), UI.V(0.95f, 0.8f), Color.white);
+            for (int k = 0; k < per; k++)
+            {
+                int idx = emotePage * per + k;
+                if (idx >= all.Length) break;
+                AnimationClip c = all[idx];
+                int col = k % 4, row = k / 4;
+                string n = c.name.Length > 18 ? c.name.Substring(0, 18) : c.name;
+                UI.Btn(p, n, UI.V(0.03f + col * 0.24f, 0.62f - row * 0.2f), UI.V(0.25f + col * 0.24f, 0.78f - row * 0.2f), new Color(0.3f, 0.2f, 0.6f, 0.95f), () => { hero.PlayEmote(c); Object.Destroy(emotePanel); }, 26);
+            }
+            UI.Btn(p, "<", UI.V(0.03f, 0.03f), UI.V(0.2f, 0.14f), new Color(0.25f, 0.25f, 0.32f), () => ShowEmotes(emotePage - 1), 40);
+            UI.Btn(p, ">", UI.V(0.22f, 0.03f), UI.V(0.39f, 0.14f), new Color(0.25f, 0.25f, 0.32f), () => ShowEmotes(emotePage + 1), 40);
+            UI.Btn(p, "CLOSE", UI.V(0.75f, 0.03f), UI.V(0.97f, 0.14f), new Color(0.85f, 0.25f, 0.35f), () => Object.Destroy(emotePanel), 36);
+        }
+
+        void ToggleCar()
+        {
+            if (onFoot)
+            {
+                if ((hero.transform.position - me.transform.position).magnitude > 6f) { Say("GET CLOSER TO THE CAR", 1.2f); return; }
+                onFoot = false;
+                hero.gameObject.SetActive(false);
+                g.rig.manual = false; g.rig.target = me.transform; g.rig.dist = 7.5f; g.rig.height = 3.3f;
+                Sfx.engine.on = true;
+            }
+            else
+            {
+                if (Mathf.Abs(me.fwdSpeed) > 4f) { Say("STOP THE CAR FIRST", 1.2f); return; }
+                onFoot = true;
+                Vector3 side = me.transform.TransformDirection(Vector3.left) * 2.4f;
+                CharacterController cc = hero.cc;
+                cc.enabled = false;
+                hero.transform.position = me.transform.position + side + Vector3.up * 0.3f;
+                cc.enabled = true;
+                hero.gameObject.SetActive(true);
+                footYaw = me.yaw;
+                g.rig.manual = true; g.rig.target = hero.transform; g.rig.dist = 4.5f; g.rig.manualYaw = footYaw;
+                Sfx.engine.on = false;
+            }
+        }
+
+        void TickControls(float dt)
+        {
+            carPanel.SetActive(!onFoot);
+            footPanel.SetActive(onFoot);
+            if (onFoot)
+            {
+                me.input = default(CarInput);
+                Vector2 mv = stick.value;
+                try
+                {
+                    mv += new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+                    if (Input.GetKeyDown(KeyCode.Space)) jumpReq = true;
+                    if (Input.GetKey(KeyCode.Q)) footYaw -= 100f * dt;
+                    if (Input.GetKey(KeyCode.E)) footYaw += 100f * dt;
+                    if (Input.GetKeyDown(KeyCode.F)) ToggleCar();
+                }
+                catch { }
+                footYaw += look.delta.x * 0.18f;
+                g.rig.manualPitch = Mathf.Clamp(g.rig.manualPitch - look.delta.y * 0.12f, -5f, 60f);
+                look.delta = Vector2.zero;
+                g.rig.manualYaw = footYaw;
+                hero.camYaw = footYaw;
+                hero.move = Vector2.ClampMagnitude(mv, 1f);
+                hero.run = runToggle || Input.GetKey(KeyCode.LeftShift);
+                hero.jumpReq |= jumpReq; jumpReq = false;
+                float dc = (hero.transform.position - me.transform.position).magnitude;
+                actLbl.text = dc < 6f ? "ENTER CAR" : "CAR " + Mathf.RoundToInt(dc) + "m";
+                Sfx.engine.rpm = 0f; Sfx.engine.load = 0f; Sfx.engine.boost = false;
+            }
+            else
+            {
+                me.input = touch.Read();
+                actLbl.text = "EXIT CAR";
+                try { if (Input.GetKeyDown(KeyCode.F)) ToggleCar(); } catch { }
             }
         }
 
@@ -390,7 +512,7 @@ namespace RunakRC
 
         void UpdateTraffic(float dt)
         {
-            Vector3 pp = me.transform.position;
+            Vector3 pp = ActorPos;
             foreach (Traffic c in cars)
             {
                 Vector3 pos = c.t.position, h = c.heading;
@@ -443,7 +565,7 @@ namespace RunakRC
 
         void UpdatePeds(float dt)
         {
-            Vector3 pp = me.transform.position;
+            Vector3 pp = ActorPos;
             foreach (Ped p in peds)
             {
                 if (p.down > 0)
@@ -467,7 +589,7 @@ namespace RunakRC
                 Vector3 mv = next - here; mv.y = 0;
                 p.t.position = next + Vector3.up * (p.baseY + Mathf.Abs(Mathf.Sin(Time.time * speed * 2f)) * 0.05f);
                 if (mv.sqrMagnitude > 1e-6f) p.t.rotation = Quaternion.LookRotation(mv.normalized * (p.dir >= 0 ? 1f : 1f));
-                if (dist < 2.6f && Mathf.Abs(me.fwdSpeed) > 7f)
+                if (!onFoot && dist < 2.6f && Mathf.Abs(me.fwdSpeed) > 7f)
                 {
                     p.down = 3f;
                     p.t.rotation = Quaternion.Euler(80f, p.t.eulerAngles.y, 0);
@@ -480,7 +602,7 @@ namespace RunakRC
 
         void UpdateCoins(float dt)
         {
-            Vector3 pp = me.transform.position;
+            Vector3 pp = ActorPos;
             for (int i = 0; i < coinT.Length; i++)
             {
                 if (coinWait[i] > 0)

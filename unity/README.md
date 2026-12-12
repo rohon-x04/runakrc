@@ -25,6 +25,15 @@ The primitive cars and cube buildings were removed. Import the packs listed in [
 **RunakRC > Setup Imported Assets**. Cars come from `Assets/Resources/Cars/<id>.prefab`, buildings from `Assets/Resources/Buildings`.
 Without them cars are plain grey boxes and the city has no buildings.
 
+## Jungle city + anime heroes (Open World)
+The city now sits on a jungle island (hilly terrain, dense trees, rocks) with a city boundary far out in the jungle.
+Choose **HERO: MALE / FEMALE** on the main menu. In Open World you can **exit the car (F / EXIT CAR)**, walk, run, jump,
+rotate the camera by dragging the right side, and get back in. **EMOTES** opens every animation clip you imported (100+ supported, 12 per page).
+- Characters: `Assets/Models/Characters` (male.fbx / female.fbx). Auto-rig anime models at mixamo.com, download FBX with skin.
+- Animations: `Assets/Models/Animations/*.fbx` (Mixamo "without skin"). They are set to Humanoid automatically.
+- Trees: `Assets/Models/Trees` (optional). Run **RunakRC > Setup Imported Assets** afterwards.
+I cannot create anime character models or 100 motion-captured animations myself - those come from your downloads. Without them a coloured placeholder character is used.
+
 ## Code map (`Assets/Scripts`)
 `Core` stats + save | `ArcadeCar` drift/nitro physics | `CarBuilder` procedural/prefab cars | `Race` tracks, AI, career | `OpenWorld` city, traffic, peds, missions | `MenuMode` menu, career, garage | `Game` bootstrap, camera, touch | `UIKit`, `Gfx`, `Audio` helpers | `Editor/BuildScript` project prep + APK build.
 

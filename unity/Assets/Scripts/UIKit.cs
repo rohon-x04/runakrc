@@ -17,6 +17,33 @@ namespace RunakRC
         void OnDisable() { down = false; }
     }
 
+    /// <summary>On-screen joystick. value.x = right, value.y = forward.</summary>
+    public class JoystickPad : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
+    {
+        public Vector2 value;
+        public RectTransform knob;
+        RectTransform rt;
+        void Awake() { rt = GetComponent<RectTransform>(); }
+        public void OnPointerDown(PointerEventData e) { OnDrag(e); }
+        public void OnDrag(PointerEventData e)
+        {
+            Vector2 local;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, e.position, null, out local)) return;
+            float r = Mathf.Max(1f, Mathf.Min(rt.rect.width, rt.rect.height) * 0.5f);
+            value = Vector2.ClampMagnitude(local / r, 1f);
+            if (knob != null) knob.anchoredPosition = value * r * 0.6f;
+        }
+        public void OnPointerUp(PointerEventData e) { value = Vector2.zero; if (knob != null) knob.anchoredPosition = Vector2.zero; }
+        void OnDisable() { value = Vector2.zero; }
+    }
+
+    /// <summary>Drag area that rotates the camera.</summary>
+    public class LookPad : MonoBehaviour, IDragHandler
+    {
+        public Vector2 delta;
+        public void OnDrag(PointerEventData e) { delta += e.delta; }
+    }
+
     public static class UI
     {
         static Font font;
@@ -114,6 +141,22 @@ namespace RunakRC
             HoldButton h = im.gameObject.AddComponent<HoldButton>();
             Label(im.transform, text, size, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Color.white);
             return h;
+        }
+
+        public static JoystickPad Stick(Transform parent, Vector2 aMin, Vector2 aMax)
+        {
+            Image bg = Panel(parent, aMin, aMax, new Color(1, 1, 1, 0.15f), "Stick");
+            JoystickPad j = bg.gameObject.AddComponent<JoystickPad>();
+            Image k = Panel(bg.transform, UI.V(0.35f, 0.35f), UI.V(0.65f, 0.65f), new Color(1, 1, 1, 0.45f), "Knob");
+            k.raycastTarget = false;
+            j.knob = k.rectTransform;
+            return j;
+        }
+
+        public static LookPad Look(Transform parent, Vector2 aMin, Vector2 aMax)
+        {
+            Image bg = Panel(parent, aMin, aMax, new Color(0, 0, 0, 0.001f), "Look");
+            return bg.gameObject.AddComponent<LookPad>();
         }
 
         public static void Clear(Transform t)

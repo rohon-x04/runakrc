@@ -18,6 +18,8 @@ namespace RunakRC
         public bool orbit;
         public Vector3 orbitCenter;
         public float baseFov = 62f, extraFov, dist = 7.5f, height = 3.3f;
+        public bool manual;
+        public float manualYaw, manualPitch = 14f;
         float camYaw, orbitAng;
         Camera cam;
 
@@ -44,6 +46,15 @@ namespace RunakRC
                 return;
             }
             if (target == null) return;
+            if (manual)
+            {
+                Vector3 pivot = target.position + Vector3.up * 1.5f;
+                Vector3 want2 = pivot + Quaternion.Euler(manualPitch, manualYaw, 0) * new Vector3(0, 0, -dist);
+                transform.position = Vector3.Lerp(transform.position, want2, 1f - Mathf.Exp(-14f * dt));
+                transform.LookAt(pivot);
+                cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 58f, 1f - Mathf.Exp(-5f * dt));
+                return;
+            }
             camYaw = Mathf.LerpAngle(camYaw, target.eulerAngles.y, 1f - Mathf.Exp(-4.5f * dt));
             Vector3 des = target.position + Quaternion.Euler(0, camYaw, 0) * new Vector3(0, height, -dist);
             transform.position = Vector3.Lerp(transform.position, des, 1f - Mathf.Exp(-9f * dt));
@@ -130,7 +141,7 @@ namespace RunakRC
             {
                 if (cur != null) cur.End();
                 UI.Clear(ui.transform);
-                rig.target = null; rig.orbit = false; rig.extraFov = 0;
+                rig.target = null; rig.orbit = false; rig.extraFov = 0; rig.manual = false; rig.dist = 7.5f; rig.height = 3.3f;
                 Sfx.engine.on = false;
                 cur = pending; pending = null;
                 cur.Begin(this);

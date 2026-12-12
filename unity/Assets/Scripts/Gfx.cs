@@ -170,6 +170,23 @@ namespace RunakRC
             return t;
         }
 
+        public static Texture2D Noise(Color a, Color b, int seed)
+        {
+            int n = 64;
+            Texture2D t = new Texture2D(n, n, TextureFormat.RGBA32, true);
+            Color32[] px = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float v = Mathf.PerlinNoise(x * 0.12f + seed * 13f, y * 0.12f + seed * 7f) * 0.6f + Mathf.PerlinNoise(x * 0.5f + seed, y * 0.5f) * 0.4f;
+                    px[y * n + x] = (Color32)Color.Lerp(a, b, v);
+                }
+            t.SetPixels32(px);
+            t.wrapMode = TextureWrapMode.Repeat;
+            t.Apply(true);
+            return t;
+        }
+
         public static Texture2D Checker()
         {
             Texture2D t = new Texture2D(16, 4, TextureFormat.RGBA32, false);
