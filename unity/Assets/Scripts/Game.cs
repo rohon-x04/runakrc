@@ -18,6 +18,21 @@ namespace RunakRC
         public bool orbit;
         public Vector3 orbitCenter;
         public float baseFov = 62f, extraFov, dist = 7.5f, height = 3.3f;
+        public float orbitPitch = 10f, orbitDist = 8.5f, orbitIdle = 9f;
+        /// <summary>360 degree showroom view: drag to rotate, pinch / wheel to zoom.</summary>
+        public void OrbitDrag(Vector2 d)
+        {
+            if (d.sqrMagnitude < 0.01f) return;
+            orbitAng += d.x * 0.3f;
+            orbitPitch = Mathf.Clamp(orbitPitch - d.y * 0.2f, -4f, 60f);
+            orbitIdle = 0f;
+        }
+        public void OrbitZoom(float z)
+        {
+            if (Mathf.Abs(z) < 0.001f) return;
+            orbitDist = Mathf.Clamp(orbitDist - z, 5f, 13f);
+            orbitIdle = 0f;
+        }
         public bool manual;
         public float manualYaw, manualPitch = 14f;
         float camYaw, orbitAng;
@@ -38,8 +53,9 @@ namespace RunakRC
             float dt = Time.unscaledDeltaTime;
             if (orbit)
             {
-                orbitAng += dt * 22f;
-                Vector3 p = orbitCenter + Quaternion.Euler(10, orbitAng, 0) * new Vector3(0, 0, -8.5f);
+                orbitIdle += dt;
+                if (orbitIdle > 2.5f) orbitAng += dt * 22f;
+                Vector3 p = orbitCenter + Quaternion.Euler(orbitPitch, orbitAng, 0) * new Vector3(0, 0, -orbitDist);
                 transform.position = p;
                 transform.LookAt(orbitCenter + Vector3.up * 0.6f);
                 cam.fieldOfView = 45f;
@@ -121,7 +137,7 @@ namespace RunakRC
             Sfx.Init(gameObject, cg);
             UI.EnsureEventSystem();
             ui = UI.MakeCanvas("UI", 10);
-            Go(new MenuMode());
+            Go(new IntroMode());
         }
 
         static Material Load(string n, string shader)
@@ -141,7 +157,7 @@ namespace RunakRC
             {
                 if (cur != null) cur.End();
                 UI.Clear(ui.transform);
-                rig.target = null; rig.orbit = false; rig.extraFov = 0; rig.manual = false; rig.dist = 7.5f; rig.height = 3.3f;
+                rig.target = null; rig.orbit = false; rig.extraFov = 0; rig.manual = false; rig.dist = 7.5f; rig.height = 3.3f; rig.orbitPitch = 10f; rig.orbitDist = 8.5f; rig.orbitIdle = 9f;
                 Sfx.engine.on = false;
                 cur = pending; pending = null;
                 cur.Begin(this);

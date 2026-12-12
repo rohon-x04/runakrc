@@ -8,6 +8,7 @@ namespace RunakRC
         Transform menuP, careerP, garageP, quickP;
         Text coinTxt;
         Transform showroom;
+        LookPad look;
         int viewCar;
         Text carName, carTag, carStatsTxt, buyLbl;
         Button buyBtn;
@@ -33,6 +34,7 @@ namespace RunakRC
             SpawnShowCar();
 
             Transform ui = g.ui.transform;
+            look = UI.Look(ui, Vector2.zero, Vector2.one);
             coinTxt = UI.Label(ui, "", 40, TextAnchor.MiddleRight, UI.V(0.55f, 0.92f), UI.V(0.98f, 1f), Pal.Gold);
             menuP = UI.Rect(ui, "menu", Vector2.zero, Vector2.one);
             careerP = UI.Rect(ui, "career", Vector2.zero, Vector2.one);
@@ -40,6 +42,26 @@ namespace RunakRC
             quickP = UI.Rect(ui, "quick", Vector2.zero, Vector2.one);
             BuildMenu(); BuildCareer(); BuildGarage(); BuildQuick();
             Show(menuP);
+        }
+
+        public override void Tick(float dt)
+        {
+            if (look == null) return;
+            g.rig.OrbitDrag(look.delta);
+            look.delta = Vector2.zero;
+            try
+            {
+                float z = Input.mouseScrollDelta.y * 0.8f;
+                if (Input.touchCount == 2)
+                {
+                    Touch a = Input.GetTouch(0), b = Input.GetTouch(1);
+                    float prev = ((a.position - a.deltaPosition) - (b.position - b.deltaPosition)).magnitude;
+                    float now = (a.position - b.position).magnitude;
+                    z += (now - prev) * 0.02f;
+                }
+                g.rig.OrbitZoom(z);
+            }
+            catch { }
         }
 
         void Show(Transform p)
@@ -143,6 +165,7 @@ namespace RunakRC
         {
             Transform p = garageP;
             UI.Panel(p, UI.V(0.62f, 0f), UI.V(1f, 1f), Bg);
+            UI.Label(p, "DRAG TO ROTATE 360    PINCH TO ZOOM", 28, TextAnchor.MiddleLeft, UI.V(0.03f, 0.03f), UI.V(0.6f, 0.1f), new Color(1, 1, 1, 0.7f));
             UI.Btn(p, "BACK", UI.V(0.02f, 0.88f), UI.V(0.14f, 0.97f), Grey, () => { viewCar = Save.sel; SpawnShowCar(); Show(menuP); }, 36);
             UI.Btn(p, "<", UI.V(0.02f, 0.45f), UI.V(0.08f, 0.58f), Grey, () => { viewCar = (viewCar + 7) % 8; SpawnShowCar(); RefreshGarage(); }, 60);
             UI.Btn(p, ">", UI.V(0.54f, 0.45f), UI.V(0.6f, 0.58f), Grey, () => { viewCar = (viewCar + 1) % 8; SpawnShowCar(); RefreshGarage(); }, 60);
