@@ -10,7 +10,7 @@ namespace RunakRC.EditorTools
     /// Run it from the menu: RunakRC > Setup Imported Assets. Safe to run again.</summary>
     public static class AssetSetup
     {
-        static readonly string[] CarIds = { "street", "muscle", "hyper", "coupe", "hatch", "phantom", "roadster", "apex" };
+        static readonly string[] CarIds = { "coupe", "muscle", "roadster", "hyper", "apex", "street", "hatch", "phantom" }   // first 5 = drivable sport cars, last 3 = NPC traffic;
         static readonly string[] BadCar = { "wheel", "tire", "tyre", "rim", "part", "wreck", "damaged", "broken", "ui", "demo", "camera", "light", "brake", "door", "hood", "bumper", "collider", "lod", "sign", "road", "terrain" };
         static readonly string[] BuildWords = { "building", "house", "shop", "tower", "skyscraper", "apartment", "store", "hotel", "office", "bank", "mall", "hospital", "church", "market", "cafe", "restaurant", "garage", "block", "residential", "commercial" };
         static readonly string[] BadBuild = { "ui", "demo", "collider", "lod", "road", "sign", "tree", "terrain", "window", "door", "roof", "part", "wall", "fence" };

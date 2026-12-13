@@ -169,8 +169,8 @@ namespace RunakRC
             UI.Panel(p, UI.V(0.62f, 0f), UI.V(1f, 1f), Bg);
             UI.Label(p, "DRAG TO ROTATE 360    PINCH TO ZOOM", 28, TextAnchor.MiddleLeft, UI.V(0.03f, 0.03f), UI.V(0.6f, 0.1f), new Color(1, 1, 1, 0.7f));
             UI.Btn(p, "BACK", UI.V(0.02f, 0.88f), UI.V(0.14f, 0.97f), Grey, () => { viewCar = Save.sel; SpawnShowCar(); Show(menuP); }, 36);
-            UI.Btn(p, "<", UI.V(0.02f, 0.45f), UI.V(0.08f, 0.58f), Grey, () => { viewCar = (viewCar + 7) % 8; SpawnShowCar(); RefreshGarage(); }, 60);
-            UI.Btn(p, ">", UI.V(0.54f, 0.45f), UI.V(0.6f, 0.58f), Grey, () => { viewCar = (viewCar + 1) % 8; SpawnShowCar(); RefreshGarage(); }, 60);
+            UI.Btn(p, "<", UI.V(0.02f, 0.45f), UI.V(0.08f, 0.58f), Grey, () => { viewCar = (viewCar + Cars.PlayerCount - 1) % Cars.PlayerCount; SpawnShowCar(); RefreshGarage(); }, 60);
+            UI.Btn(p, ">", UI.V(0.54f, 0.45f), UI.V(0.6f, 0.58f), Grey, () => { viewCar = (viewCar + 1) % Cars.PlayerCount; SpawnShowCar(); RefreshGarage(); }, 60);
             carName = UI.Label(p, "", 60, TextAnchor.MiddleLeft, UI.V(0.64f, 0.88f), UI.V(0.99f, 0.98f), Color.white);
             carTag = UI.Label(p, "", 28, TextAnchor.MiddleLeft, UI.V(0.64f, 0.82f), UI.V(0.99f, 0.89f), new Color(1, 1, 1, 0.7f));
             carStatsTxt = UI.Label(p, "", 30, TextAnchor.UpperLeft, UI.V(0.64f, 0.63f), UI.V(0.99f, 0.81f), Pal.Cyan);

@@ -218,7 +218,7 @@ namespace RunakRC
                 }
                 else
                 {
-                    int ci = rnd.Next(8);
+                    int ci = Cars.PlayerCount + rnd.Next(Cars.All.Length - Cars.PlayerCount);   // traffic uses the non-sport cars only
                     CarVisual v;
                     go = CarBuilder.Build(Cars.All[ci], Pal.Paints[rnd.Next(Pal.Paints.Length)], out v);
                     go.transform.SetParent(root.transform, false);

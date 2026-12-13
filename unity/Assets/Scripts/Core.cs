@@ -28,16 +28,20 @@ namespace RunakRC
 
     public static class Cars
     {
+        /// <summary>The first PlayerCount entries are the drivable sport cars; the rest are NPC traffic only.</summary>
+        public const int PlayerCount = 5;
         public static readonly CarSpec[] All =
         {
-            new CarSpec("street",  "Street Tuner",  "Light, nimble, forgiving",   0,    false, 52, 30, 1.00f, 4.1f, 1.80f, 0.37f),
+            // drivable sport cars (garage, career, quick race, open world)
+            new CarSpec("coupe",   "Drift Coupe",   "Built to slide",             0,    false, 55, 33, 1.25f, 4.4f, 1.85f, 0.37f),
             new CarSpec("muscle",  "Muscle GT",     "Heavy hitter, big top end",  1500, false, 58, 34, 0.80f, 4.7f, 2.00f, 0.38f),
+            new CarSpec("roadster","Roadster S",    "Low, light and quick",       2500, false, 60, 38, 1.15f, 4.0f, 1.80f, 0.36f),
             new CarSpec("hyper",   "Hyper Concept", "Razor sharp, ultimate speed", 4000, false, 66, 40, 1.10f, 4.5f, 2.05f, 0.37f),
-            new CarSpec("coupe",   "Drift Coupe",   "Built to slide",             2500, false, 55, 33, 1.25f, 4.4f, 1.85f, 0.37f),
-            new CarSpec("hatch",   "Rally Hatch",   "Punchy launch, loose and fun", 1800, false, 50, 36, 1.30f, 3.9f, 1.82f, 0.40f),
-            new CarSpec("phantom", "Phantom GT",    "Premium grand tourer",       60,   true,  62, 36, 1.00f, 4.9f, 1.95f, 0.38f),
-            new CarSpec("roadster","Roadster S",    "Low, light and quick",       4500, false, 60, 38, 1.15f, 4.0f, 1.80f, 0.36f),
             new CarSpec("apex",    "Apex Zero",     "The ultimate hypercar",      150,  true,  72, 44, 1.05f, 4.6f, 2.10f, 0.37f),
+            // NPC traffic only (not drivable by the player)
+            new CarSpec("street",  "Street Tuner",  "NPC traffic",                0,    false, 52, 30, 1.00f, 4.1f, 1.80f, 0.37f),
+            new CarSpec("hatch",   "Rally Hatch",   "NPC traffic",                0,    false, 50, 36, 1.30f, 3.9f, 1.82f, 0.40f),
+            new CarSpec("phantom", "Phantom GT",    "NPC traffic",                0,    false, 62, 36, 1.00f, 4.9f, 1.95f, 0.38f),
         };
 
         public static CarStats Stats(int i)

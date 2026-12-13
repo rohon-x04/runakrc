@@ -355,7 +355,7 @@ namespace RunakRC
                 }
                 else
                 {
-                    int ci = (s * 3 + L.index + 2 + 8) % 8;
+                    int ci = (s * 3 + L.index + 2 + 8) % Cars.PlayerCount;
                     CarStats st = new CarStats { top = L.aiTop, accel = 34f + (L.aiTop - 46f) * 0.3f, driftGrip = 2.6f, nitroPow = 1f };
                     rc.car = ArcadeCar.Spawn(ci, Pal.Paints[(s * 4 + 3) % Pal.Paints.Length], pos, yaw, st);
                     rc.ai = true;
