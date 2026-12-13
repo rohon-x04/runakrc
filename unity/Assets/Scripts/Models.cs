@@ -17,7 +17,7 @@ namespace RunakRC
             float h, cabH, cabL, cabBack;
             switch (s.id)
             {
-                case "hyper": case "apex": case "roadster": case "nova": case "specter": case "vortex": case "inferno": h = 0.55f; cabH = 0.42f; cabL = 0.38f; cabBack = -0.02f; break;
+                case "hyper": case "apex": case "roadster": case "nova": case "specter": case "vortex": case "inferno": case "blaze": case "comet": case "titan": case "raptor": case "eclipse": case "phoenix": h = 0.55f; cabH = 0.42f; cabL = 0.38f; cabBack = -0.02f; break;
                 case "hatch": case "street": h = 0.72f; cabH = 0.62f; cabL = 0.55f; cabBack = -0.12f; break;
                 case "phantom": h = 0.82f; cabH = 0.58f; cabL = 0.5f; cabBack = -0.08f; break;
                 default: h = 0.64f; cabH = 0.5f; cabL = 0.46f; cabBack = -0.06f; break;
@@ -54,7 +54,7 @@ namespace RunakRC
                 Part(PrimitiveType.Cylinder, parent, new Vector3(sx * W * 0.22f, groundGap + 0.12f, -L / 2f - 0.05f), new Vector3(0.1f, 0.1f, 0.1f), chrome, "Exhaust").transform.rotation = Quaternion.Euler(90, 0, 0);
             }
             // sporty cars get a wing
-            if (s.id == "hyper" || s.id == "apex" || s.id == "nova" || s.id == "specter" || s.id == "vortex" || s.id == "inferno" || s.id == "muscle" || s.id == "coupe")
+            if (s.id == "hyper" || s.id == "apex" || s.id == "nova" || s.id == "specter" || s.id == "vortex" || s.id == "inferno" || s.id == "raptor" || s.id == "eclipse" || s.id == "phoenix" || s.id == "blaze" || s.id == "titan" || s.id == "muscle" || s.id == "coupe")
             {
                 Part(PrimitiveType.Cube, parent, new Vector3(0, groundGap + h + 0.3f, -L / 2f + 0.25f), new Vector3(W * 0.92f, 0.06f, 0.4f), dark, "Wing");
                 for (int sx = -1; sx <= 1; sx += 2)

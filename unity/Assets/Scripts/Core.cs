@@ -29,7 +29,7 @@ namespace RunakRC
     public static class Cars
     {
         /// <summary>The first PlayerCount entries are the drivable sport cars; the rest are NPC traffic only.</summary>
-        public const int PlayerCount = 9;
+        public const int PlayerCount = 15;
         public static readonly CarSpec[] All =
         {
             // drivable sport cars (garage, career, quick race, open world)
@@ -42,6 +42,12 @@ namespace RunakRC
             new CarSpec("specter", "Specter R",     "Hypercar, drift monster",     160, true,  68, 41, 1.30f, 4.4f, 2.00f, 0.37f),
             new CarSpec("vortex",  "Vortex X",      "Hypercar, brutal launch",     200, true,  74, 46, 0.95f, 4.6f, 2.10f, 0.38f),
             new CarSpec("inferno", "Inferno SV",    "Hypercar, top speed king",    260, true,  78, 45, 1.00f, 4.7f, 2.10f, 0.38f),
+            new CarSpec("blaze",   "Blaze RS",      "Track-day sports car",       3000, false, 61, 39, 1.15f, 4.3f, 1.90f, 0.36f),
+            new CarSpec("comet",   "Comet S",       "Light and razor quick",      3500, false, 63, 40, 1.10f, 4.2f, 1.85f, 0.36f),
+            new CarSpec("titan",   "Titan GT",      "Heavy grand-tour sprinter",  5000, false, 67, 41, 0.90f, 4.8f, 2.05f, 0.38f),
+            new CarSpec("raptor",  "Raptor X",      "Hypercar, aggressive aero",   300, true,  75, 46, 1.05f, 4.6f, 2.10f, 0.38f),
+            new CarSpec("eclipse", "Eclipse Z",     "Hypercar, night-run legend",  350, true,  76, 45, 1.15f, 4.5f, 2.05f, 0.37f),
+            new CarSpec("phoenix", "Phoenix R",     "Hypercar, the ultimate drift", 400, true, 79, 48, 1.20f, 4.7f, 2.10f, 0.38f),
             // NPC traffic only (not drivable by the player)
             new CarSpec("street",  "Street Tuner",  "NPC traffic",                0,    false, 52, 30, 1.00f, 4.1f, 1.80f, 0.37f),
             new CarSpec("hatch",   "Rally Hatch",   "NPC traffic",                0,    false, 50, 36, 1.30f, 3.9f, 1.82f, 0.40f),
@@ -87,8 +93,8 @@ namespace RunakRC
         public static int suit = 0, suits = 1, orbs = 0, story = 0;
         public static int[] hup = new int[4];
         public static int hero = 0, coins = 300, gems = 5, sel = 0, owned = 1, missions = 0, races = 0, wins = 0;
-        public static int[] paint = new int[12];
-        static int[] up = new int[36];
+        public static int[] paint = new int[20];
+        static int[] up = new int[60];
         public static string daily = "";
         public static int[] stars = new int[15];
         public static float[] bestLap = new float[3];
