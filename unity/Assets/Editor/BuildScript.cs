@@ -59,6 +59,13 @@ namespace RunakRC.EditorTools
             PlayerSettings.productName = "RunakRC";
             PlayerSettings.bundleVersion = "1.0";
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.rohonx04.runakrc");
+            try
+            {
+                AssetDatabase.ImportAsset("Assets/Resources/AppIcon.png");
+                Texture2D icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/AppIcon.png");
+                if (icon != null) PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { icon }, IconKind.Application);
+            }
+            catch (Exception e) { Debug.LogWarning("RunakRC: could not set app icon: " + e.Message); }
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);

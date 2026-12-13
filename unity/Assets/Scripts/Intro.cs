@@ -48,12 +48,30 @@ namespace RunakRC
             Text sub = UI.Label(u, "Open World\nRacing Adventure", 38, TextAnchor.UpperRight, UI.V(0.68f, 0.84f), UI.V(0.98f, 0.98f), Color.white);
             sub.fontStyle = FontStyle.Italic;
 
-            Text a = UI.Label(u, TitleA, 190, TextAnchor.MiddleRight, UI.V(0.05f, 0.62f), UI.V(0.575f, 0.9f), Color.white);
-            a.fontStyle = FontStyle.BoldAndItalic;
-            Text b = UI.Label(u, TitleB, 190, TextAnchor.MiddleLeft, UI.V(0.585f, 0.62f), UI.V(0.95f, 0.9f), Purple);
-            b.fontStyle = FontStyle.BoldAndItalic;
-            UI.Label(u, Tagline, 36, TextAnchor.MiddleCenter, UI.V(0.2f, 0.56f), UI.V(0.8f, 0.63f), Color.white).fontStyle = FontStyle.BoldAndItalic;
-            UI.Panel(u, UI.V(0.33f, 0.553f), UI.V(0.67f, 0.558f), Purple);
+            Texture2D logo = Resources.Load<Texture2D>("Logo");
+            if (logo != null)
+            {
+                // your logo (Assets/Resources/Logo.png) replaces the text title
+                RectTransform box = UI.Rect(u, "LogoBox", UI.V(0.28f, 0.40f), UI.V(0.72f, 0.99f));
+                GameObject lg = new GameObject("Logo");
+                lg.transform.SetParent(box, false);
+                RectTransform lr = lg.AddComponent<RectTransform>();
+                lr.anchorMin = Vector2.zero; lr.anchorMax = Vector2.one; lr.offsetMin = Vector2.zero; lr.offsetMax = Vector2.zero;
+                RawImage ri = lg.AddComponent<RawImage>();
+                ri.texture = logo; ri.raycastTarget = false;
+                AspectRatioFitter fit = lg.AddComponent<AspectRatioFitter>();
+                fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+                fit.aspectRatio = logo.width / (float)logo.height;
+            }
+            else
+            {
+                Text a = UI.Label(u, TitleA, 190, TextAnchor.MiddleRight, UI.V(0.05f, 0.62f), UI.V(0.575f, 0.9f), Color.white);
+                a.fontStyle = FontStyle.BoldAndItalic;
+                Text b = UI.Label(u, TitleB, 190, TextAnchor.MiddleLeft, UI.V(0.585f, 0.62f), UI.V(0.95f, 0.9f), Purple);
+                b.fontStyle = FontStyle.BoldAndItalic;
+                UI.Label(u, Tagline, 36, TextAnchor.MiddleCenter, UI.V(0.2f, 0.56f), UI.V(0.8f, 0.63f), Color.white).fontStyle = FontStyle.BoldAndItalic;
+                UI.Panel(u, UI.V(0.33f, 0.553f), UI.V(0.67f, 0.558f), Purple);
+            }
 
             start = UI.Btn(u, "PRESS TO START", UI.V(0.34f, 0.28f), UI.V(0.66f, 0.39f), new Color(0.35f, 0.1f, 0.6f, 0.95f), () => g.Go(new MenuMode()), 52);
             startImg = start.GetComponent<Image>();
