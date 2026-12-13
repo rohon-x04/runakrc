@@ -108,8 +108,8 @@ namespace RunakRC
             });
             Button hb = UI.Btn(p, "", UI.V(0.34f, 0.14f), UI.V(0.61f, 0.26f), Grey, null, 32);
             Text hl = hb.GetComponentInChildren<Text>();
-            hl.text = "HERO: " + Hero.Roster()[Save.hero % Hero.Roster().Count].ToUpper().Replace("HERO_", "");
-            hb.onClick.AddListener(() => { Save.hero = (Save.hero + 1) % Hero.Roster().Count; Save.Commit(); hl.text = "HERO: " + Hero.Roster()[Save.hero].ToUpper().Replace("HERO_", ""); });
+            hl.text = "HEROES / SUITS";
+            hb.onClick.AddListener(() => g.Go(new HeroesMode()));
             UI.Label(p, "Races " + Save.races + "   Wins " + Save.wins + "   Missions " + Save.missions, 30, TextAnchor.MiddleLeft, UI.V(0.05f, 0.04f), UI.V(0.6f, 0.12f), new Color(1, 1, 1, 0.6f));
         }
 

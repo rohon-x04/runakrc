@@ -91,8 +91,18 @@ namespace RunakRC
         public float camYaw;
         public AnimationClip[] emotes = new AnimationClip[0];
         // combat / powers
-        public System.Action<Vector3, Vector3> onSlash, onWave;
-        public bool attackReq, dashReq, waveReq;
+        public System.Action<Vector3, Vector3, bool> onSlash;
+        public System.Action<Vector3, Vector3> onWave, onGrab;
+        public bool attackReq, dashReq, waveReq, grabReq, jumpHeld, swingHeld;
+        public float hp = 100f, maxHp = 100f, dmgMul = 1f, regen = 0.04f, swingMul = 1f;
+        public bool Dead { get { return hp <= 0f; } }
+        public string state = "";
+        bool swinging;
+        Vector3 anchor, svel, air;
+        float ropeLen, wallT, wallRun, comboT;
+        int comboStep;
+        LineRenderer rope;
+        AnimationClip cSwing, cGlide, cClimb, hitClip;
         public float energy = 1f;
         GameObject katana;
         AnimationClip slashClip, dashClip;
@@ -168,6 +178,10 @@ namespace RunakRC
                 h.emotes = h.anim.clips;
                 h.slashClip = h.anim.Find("slash", "sword", "attack", "katana");
                 h.dashClip = h.anim.Find("dash", "roll", "dodge");
+                h.cSwing = h.anim.Find("swing", "hang", "web");
+                h.cGlide = h.anim.Find("glide", "fly", "float");
+                h.cClimb = h.anim.Find("climb", "wall");
+                h.hitClip = h.anim.Find("hit", "damage", "react");
             }
             else
             {
@@ -182,6 +196,12 @@ namespace RunakRC
                 h.model = m.transform;
             }
             h.katana = BuildKatana(h);
+            h.maxHp = 100f + 25f * Save.hup[0];
+            h.hp = h.maxHp;
+            h.dmgMul = 1f + 0.2f * Save.hup[1];
+            h.regen = 0.04f * (1f + 0.25f * Save.hup[2]);
+            h.swingMul = 1f + 0.15f * Save.hup[3];
+            h.ApplySuit(Save.suit);
             return h;
         }
 
@@ -258,17 +278,133 @@ namespace RunakRC
             emoteT = Mathf.Max(1f, c.length);
         }
 
+        public void Damage(float d)
+        {
+            if (hp <= 0f || dashT > 0f) return;
+            hp = Mathf.Max(0f, hp - d);
+            if (anim != null && hitClip != null && hp > 0f) PlayEmote(hitClip);
+            Sfx.Crash(0.35f);
+        }
+
+        public void Revive(Vector3 pos)
+        {
+            hp = maxHp;
+            cc.enabled = false; transform.position = pos; cc.enabled = true;
+            swinging = false; air = Vector3.zero; vy = 0;
+        }
+
+        /// <summary>Tints clothing (real models: materials named like suit/cloth/outfit/body; placeholder: its body).</summary>
+        public void ApplySuit(int i)
+        {
+            Color c = Pal.Paints[Mathf.Abs(i) % Pal.Paints.Length];
+            if (model == null) return;
+            string[] keys = { "suit", "cloth", "outfit", "shirt", "jacket", "costume", "uniform", "body" };
+            foreach (Renderer r in model.GetComponentsInChildren<Renderer>())
+            {
+                if (placeholder && r.gameObject.name != "Body") continue;
+                Material[] ms = r.materials;
+                bool ch = false;
+                for (int k = 0; k < ms.Length; k++)
+                {
+                    string n = ms[k].name.ToLowerInvariant();
+                    bool hit = placeholder;
+                    foreach (string key in keys) if (n.Contains(key)) hit = true;
+                    if (hit && ms[k].HasProperty("_Color")) { ms[k].color = c; ch = true; }
+                }
+                if (ch) r.materials = ms;
+            }
+        }
+
+        void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            if (!cc.isGrounded && Mathf.Abs(hit.normal.y) < 0.3f) wallT = 0.2f;
+        }
+
+        bool TryStartSwing()
+        {
+            Vector3 origin = transform.position + Vector3.up * 1.5f;
+            Vector3[] dirs =
+            {
+                (transform.forward * 0.8f + Vector3.up).normalized,
+                (transform.forward * 0.4f + Vector3.up).normalized,
+                (transform.forward + Vector3.up * 0.5f).normalized
+            };
+            foreach (Vector3 d in dirs)
+            {
+                RaycastHit[] hits = Physics.RaycastAll(origin, d, 60f, ~0, QueryTriggerInteraction.Ignore);
+                float best = 1e9f; Vector3 bp = Vector3.zero; bool ok = false;
+                foreach (RaycastHit rh in hits)
+                {
+                    if (rh.collider.transform.IsChildOf(transform)) continue;
+                    if (rh.distance < best && rh.point.y > transform.position.y + 4f) { best = rh.distance; bp = rh.point; ok = true; }
+                }
+                if (ok)
+                {
+                    swinging = true; anchor = bp;
+                    ropeLen = Mathf.Min(best, 55f);
+                    svel = (air.sqrMagnitude > 1f ? air : transform.forward * 8f) + Vector3.up * Mathf.Max(0f, vy);
+                    if (rope == null)
+                    {
+                        GameObject rg = new GameObject("Rope");
+                        rg.transform.SetParent(transform, false);
+                        rope = rg.AddComponent<LineRenderer>();
+                        rope.positionCount = 2; rope.startWidth = 0.05f; rope.endWidth = 0.05f;
+                        rope.sharedMaterial = Mats.Unlit(new Color(0.95f, 0.95f, 1f));
+                        rope.useWorldSpace = true;
+                        rope.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    }
+                    rope.enabled = true;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        void EndSwing()
+        {
+            swinging = false;
+            air = new Vector3(svel.x, 0, svel.z);
+            vy = svel.y + 2f;
+            if (rope != null) rope.enabled = false;
+        }
+
+        void UpdateSwing(float dt, Vector3 inDir)
+        {
+            Vector3 c = transform.position + Vector3.up * 1.4f;
+            svel += Vector3.down * 22f * dt;
+            svel += inDir * 10f * swingMul * dt;
+            Vector3 hv = new Vector3(svel.x, 0, svel.z);
+            if (hv.magnitude > 1f) svel += hv.normalized * 5f * swingMul * dt;
+            Vector3 nc = c + svel * dt;
+            Vector3 off = nc - anchor;
+            if (off.magnitude > ropeLen) { off = off.normalized * ropeLen; nc = anchor + off; }
+            Vector3 mv = nc - c;
+            svel = mv / Mathf.Max(0.0001f, dt);
+            if (svel.magnitude > 48f) svel = svel.normalized * 48f;
+            cc.Move(mv);
+            if (hv.sqrMagnitude > 1f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(hv.normalized), 1f - Mathf.Exp(-8f * dt));
+            rope.SetPosition(0, transform.position + Vector3.up * 1.6f);
+            rope.SetPosition(1, anchor);
+            if (cc.isGrounded && svel.y < 0f) EndSwing();
+        }
+
         void Update()
         {
             float dt = Time.deltaTime;
-            energy = Mathf.Clamp01(energy + 0.04f * dt);
+            energy = Mathf.Clamp01(energy + regen * dt);
             if (atkCd > 0) atkCd -= dt;
             if (dashCd > 0) dashCd -= dt;
-            if (attackReq && atkCd <= 0)
+            if (comboT > 0) comboT -= dt; else comboStep = 0;
+            if (hp <= 0f) { attackReq = waveReq = dashReq = grabReq = false; return; }
+
+            if (attackReq && atkCd <= 0 && !swinging)
             {
-                atkCd = 0.5f; swing = 0.3f;
+                comboStep = comboT > 0 ? comboStep % 3 + 1 : 1;
+                comboT = 0.9f;
+                bool heavy = comboStep == 3;
+                atkCd = heavy ? 0.7f : 0.38f; swing = 0.3f;
                 if (anim != null && slashClip != null) PlayEmote(slashClip);
-                if (onSlash != null) onSlash(transform.position + Vector3.up, transform.forward);
+                if (onSlash != null) onSlash(transform.position + Vector3.up, transform.forward, heavy);
             }
             if (waveReq && energy >= 0.5f && atkCd <= 0.25f)
             {
@@ -276,12 +412,17 @@ namespace RunakRC
                 if (anim != null && slashClip != null) PlayEmote(slashClip);
                 if (onWave != null) onWave(transform.position + Vector3.up * 1.1f, transform.forward);
             }
+            if (grabReq && energy >= 0.35f)
+            {
+                energy -= 0.35f;
+                if (onGrab != null) onGrab(transform.position + Vector3.up, transform.forward);
+            }
             if (dashReq && energy >= 0.25f && dashCd <= 0)
             {
                 energy -= 0.25f; dashCd = 0.6f; dashT = 0.18f;
                 if (anim != null && dashClip != null) PlayEmote(dashClip);
             }
-            attackReq = waveReq = dashReq = false;
+            attackReq = waveReq = dashReq = grabReq = false;
             if (swing > 0)
             {
                 swing -= dt;
@@ -294,22 +435,57 @@ namespace RunakRC
                 cc.Move(transform.forward * 42f * dt + Vector3.down * 2f * dt);
                 return;
             }
+
             Vector3 dir = Quaternion.Euler(0, camYaw, 0) * new Vector3(move.x, 0, move.y);
             float mag = Mathf.Clamp01(move.magnitude);
-            float speed = mag < 0.05f ? 0f : (run ? 6.8f : (mag > 0.6f ? 4.6f : 2.2f));
             bool grounded = cc.isGrounded;
-            if (grounded && vy < 0) vy = -2f;
+            if (wallT > 0) wallT -= dt;
+
+            // ---- web swing (hold SWING)
+            if (swingHeld && !swinging && !grounded) TryStartSwing();
+            else if (swingHeld && !swinging && grounded) { vy = 7f; }
+            if (!swingHeld && swinging) EndSwing();
+            if (swinging)
+            {
+                state = "swing";
+                UpdateSwing(dt, dir.normalized * mag);
+                if (anim != null && !placeholder) anim.Play(cSwing ?? fall ?? idle, true, 0.15f);
+                jumpReq = false;
+                return;
+            }
+
+            float speed = mag < 0.05f ? 0f : (run ? 6.8f : (mag > 0.6f ? 4.6f : 2.2f));
+            state = "";
+            if (grounded) { air = Vector3.zero; wallRun = 0f; if (vy < 0) vy = -2f; }
             if (jumpReq && grounded) { vy = 6.2f; emoteT = 0; }
             jumpReq = false;
             vy -= 18f * dt;
-            Vector3 v = dir.normalized * speed;
+
+            bool wallRunning = false, gliding = false;
+            if (!grounded && wallT > 0f && jumpHeld && wallRun < 1.5f)
+            {
+                wallRunning = true; wallRun += dt; vy = 4.5f; state = "wallrun";
+            }
+            else if (!grounded && jumpHeld && vy < 0.5f)
+            {
+                gliding = true; state = "glide";
+                vy = Mathf.Max(vy, -2.8f);
+                air = Vector3.MoveTowards(air, transform.forward * 14f, 14f * dt);
+            }
+            if (!grounded && !gliding) air = Vector3.MoveTowards(air, Vector3.zero, 2.5f * dt);
+
+            Vector3 v = dir.normalized * speed + air;
             v.y = vy;
             cc.Move(v * dt);
-            if (speed > 0.1f)
+            if (speed > 0.1f || air.sqrMagnitude > 4f)
             {
                 emoteT = 0;
-                Quaternion q = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.z));
-                transform.rotation = Quaternion.Slerp(transform.rotation, q, 1f - Mathf.Exp(-12f * dt));
+                Vector3 fd = speed > 0.1f ? dir : air;
+                if (fd.sqrMagnitude > 0.001f)
+                {
+                    Quaternion q = Quaternion.LookRotation(new Vector3(fd.x, 0, fd.z));
+                    transform.rotation = Quaternion.Slerp(transform.rotation, q, 1f - Mathf.Exp(-12f * dt));
+                }
             }
             if (emoteT > 0) emoteT -= dt;
 
@@ -319,7 +495,9 @@ namespace RunakRC
                 return;
             }
             if (anim == null) return;
-            if (!grounded && vy > 0.5f) anim.Play(jump ?? idle, false, 0.1f);
+            if (wallRunning) anim.Play(cClimb ?? jog ?? idle, true, 0.15f);
+            else if (gliding) anim.Play(cGlide ?? fall ?? idle, true, 0.2f);
+            else if (!grounded && vy > 0.5f) anim.Play(jump ?? idle, false, 0.1f);
             else if (!grounded && vy < -3f) anim.Play(fall ?? idle, true, 0.15f);
             else if (emoteT > 0 && !anim.Finished) { /* let the emote play */ }
             else if (speed > 3.5f) anim.Play(jog ?? walk ?? idle, true);

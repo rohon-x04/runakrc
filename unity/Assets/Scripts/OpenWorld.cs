@@ -9,7 +9,7 @@ namespace RunakRC
         const float P = 110f, RW = 22f;
         const int H = 3;
 
-        class Traffic { public Transform t; public Vector3 heading; public float speed, target, wait, ignore; public int lastKey = -1; }
+        class Traffic { public Transform t; public Vector3 heading; public float speed, target, wait, ignore; public int lastKey = -1; public bool getaway; }
         class Ped
         {
             public Transform t; public Vector3 c; public float h, s, dir = 1f, down; public float baseY;
@@ -24,7 +24,21 @@ namespace RunakRC
         GameObject[] trafficPrefabs;
         AnimationClip[] allClips;
         RectTransform powerFill;
-        bool atkReq, dashReq, waveReq;
+        bool atkReq, dashReq, waveReq, grabReq, prevJump;
+        HoldButton jumpHold, swingHold;
+        RectTransform hpFill;
+        Text crimeTxt;
+        // crimes / story
+        int cState;                 // 0 none, 1 travel, 2 fight, 3 chase
+        bool cStory; int cKind, cReward, cGems;
+        string cName = "";
+        float cTimer, cNext = 14f, cCatch, deadT;
+        Vector3 cPos;
+        GameObject cBeacon;
+        Traffic chase;
+        List<Enemy> foes = new List<Enemy>();
+        // collectible orbs
+        Transform[] orbT; bool[] orbGot;
 
         System.Random rnd = new System.Random(7);
         ArcadeCar me;
@@ -66,6 +80,7 @@ namespace RunakRC
             SpawnPeds(60);
             SpawnAnimals(36);
             SpawnCoins(110);
+            SpawnOrbs(40);
             BuildHud();
             NewMission();
             g.rig.target = me.transform;
@@ -298,21 +313,44 @@ namespace RunakRC
             Sfx.Crash(0.3f);
         }
 
-        void OnSlash(Vector3 origin, Vector3 fwd)
+        void OnSlash(Vector3 origin, Vector3 fwd, bool heavy)
         {
             int hits = 0;
+            float reach = heavy ? 4.2f : 3.4f;
             foreach (Ped p in peds)
             {
                 Vector3 d = p.t.position - origin; d.y = 0;
-                if (p.down <= 0 && d.magnitude < 3.2f && Vector3.Dot(d.normalized, fwd) > 0.1f) { KnockPed(p); hits++; }
+                if (p.down <= 0 && d.magnitude < reach && Vector3.Dot(d.normalized, fwd) > 0.1f) { KnockPed(p); hits++; }
             }
             foreach (Animal a in animals)
             {
                 Vector3 d = a.t.position - origin; d.y = 0;
-                if (a.down <= 0 && d.magnitude < 3.2f && Vector3.Dot(d.normalized, fwd) > 0.1f) { a.Knock(); hits++; }
+                if (a.down <= 0 && d.magnitude < reach && Vector3.Dot(d.normalized, fwd) > 0.1f) { a.Knock(); hits++; }
+            }
+            foreach (Enemy e in foes)
+            {
+                if (e == null || !e.Alive) continue;
+                Vector3 d = e.transform.position - origin; d.y = 0;
+                if (d.magnitude < reach + 0.4f && Vector3.Dot(d.normalized, fwd) > 0.1f)
+                    if (e.Hit((heavy ? 40f : 18f) * hero.dmgMul, heavy, origin)) hits++;
             }
             if (hits > 0) hero.AddEnergy(0.08f * hits);
+            if (heavy) Say("HEAVY!", 0.5f);
             Sfx.Nitro();
+        }
+
+        void OnGrab(Vector3 origin, Vector3 fwd)
+        {
+            Enemy best = null; float bd = 22f;
+            foreach (Enemy e in foes)
+            {
+                if (e == null || !e.Alive) continue;
+                Vector3 d = e.transform.position - origin; d.y = 0;
+                if (d.magnitude < bd && Vector3.Dot(d.normalized, fwd) > 0.3f) { bd = d.magnitude; best = e; }
+            }
+            if (best == null) { Say("NO TARGET", 0.7f); return; }
+            best.Pull();
+            Say("GOT YOU!", 0.8f);
         }
 
         void OnWave(Vector3 origin, Vector3 fwd)
@@ -321,6 +359,12 @@ namespace RunakRC
             w.transform.rotation = Quaternion.LookRotation(fwd);
             w.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             waves.Add(new Wave { t = w.transform, dir = fwd, life = 1.1f });
+            foreach (Enemy e in foes)
+            {
+                if (e == null || !e.Alive) continue;
+                Vector3 d = e.transform.position - origin; d.y = 0;
+                if (d.magnitude < 14f && Vector3.Dot(d.normalized, fwd) > 0.5f) e.Hit(30f * hero.dmgMul, true, origin);
+            }
             Sfx.Nitro();
         }
 
@@ -392,6 +436,7 @@ namespace RunakRC
             UI.Panel(u, UI.V(0.70f, 0.70f), UI.V(0.90f, 0.74f), new Color(0, 0, 0, 0.5f), "NitroBack");
             nitFill = UI.Panel(u, UI.V(0.70f, 0.70f), UI.V(0.90f, 0.74f), new Color(1f, 0.6f, 0.1f, 0.95f), "NitroFill").rectTransform;
             coinTxt = UI.Label(u, "", 44, TextAnchor.UpperLeft, UI.V(0.02f, 0.90f), UI.V(0.3f, 0.99f), Pal.Gold);
+            crimeTxt = UI.Label(u, "", 28, TextAnchor.UpperLeft, UI.V(0.02f, 0.62f), UI.V(0.34f, 0.79f), new Color(1f, 0.5f, 0.5f));
             missionTxt = UI.Label(u, "", 36, TextAnchor.UpperCenter, UI.V(0.25f, 0.88f), UI.V(0.70f, 0.99f), Color.white);
             timeTxt = UI.Label(u, "", 54, TextAnchor.UpperCenter, UI.V(0.35f, 0.78f), UI.V(0.65f, 0.89f), Pal.Cyan);
             distTxt = UI.Label(u, "", 30, TextAnchor.UpperCenter, UI.V(0.35f, 0.72f), UI.V(0.65f, 0.79f), new Color(1, 1, 1, 0.8f));
@@ -497,6 +542,9 @@ namespace RunakRC
             UpdateWaves(dt);
             UpdateCoins(dt);
             TickMission(dt);
+            TickCrime(dt);
+            UpdateOrbs(dt);
+            TickHero(dt);
 
             if (Mathf.Abs(me.fwdSpeed) < 1.5f && me.input.throttle > 0.5f) stuck += dt; else stuck = 0;
             if (stuck > 3f) { ResetCar(); stuck = 0; }
@@ -529,6 +577,14 @@ namespace RunakRC
                 timeTxt.text = ""; distTxt.text = "";
                 arrow.gameObject.SetActive(false);
             }
+            if (cState != 0)
+            {
+                Vector3 dd = cPos - ActorPos; dd.y = 0;
+                float ang2 = Vector3.SignedAngle(g.cam.transform.forward - Vector3.up * g.cam.transform.forward.y, dd, Vector3.up);
+                arrow.localRotation = Quaternion.Euler(0, 0, -ang2);
+                arrow.gameObject.SetActive(true);
+            }
+            crimeTxt.text = CrimeText();
         }
 
         Vector3 ActorPos { get { return onFoot ? hero.transform.position : me.transform.position; } }
@@ -539,6 +595,7 @@ namespace RunakRC
             hero.transform.SetParent(root.transform, true);
             hero.onSlash = OnSlash;
             hero.onWave = OnWave;
+            hero.onGrab = OnGrab;
             hero.gameObject.SetActive(false);
         }
 
@@ -546,7 +603,9 @@ namespace RunakRC
         {
             stick = UI.Stick(p, UI.V(0.03f, 0.08f), UI.V(0.20f, 0.45f));
             look = UI.Look(p, UI.V(0.45f, 0.25f), UI.V(0.98f, 0.9f));
-            UI.Btn(p, "JUMP", UI.V(0.84f, 0.06f), UI.V(0.97f, 0.22f), new Color(0.2f, 0.8f, 0.4f, 0.7f), () => jumpReq = true, 34);
+            jumpHold = UI.Hold(p, "JUMP", UI.V(0.84f, 0.06f), UI.V(0.97f, 0.22f), new Color(0.2f, 0.8f, 0.4f, 0.7f), 34);
+            swingHold = UI.Hold(p, "SWING", UI.V(0.84f, 0.42f), UI.V(0.97f, 0.58f), new Color(0.95f, 0.85f, 0.2f, 0.8f), 34);
+            UI.Btn(p, "GRAB", UI.V(0.70f, 0.48f), UI.V(0.83f, 0.60f), new Color(0.2f, 0.8f, 0.8f, 0.8f), () => grabReq = true, 34);
             Button rb = UI.Btn(p, "RUN", UI.V(0.70f, 0.06f), UI.V(0.83f, 0.18f), new Color(0.9f, 0.6f, 0.1f, 0.7f), null, 34);
             rb.onClick.AddListener(() => { runToggle = !runToggle; rb.GetComponentInChildren<Text>().text = runToggle ? "RUN ON" : "RUN"; });
             UI.Btn(p, "SLASH", UI.V(0.84f, 0.24f), UI.V(0.97f, 0.40f), new Color(0.9f, 0.2f, 0.3f, 0.8f), () => atkReq = true, 34);
@@ -555,6 +614,9 @@ namespace RunakRC
             UI.Label(p, "POWER", 24, TextAnchor.MiddleLeft, UI.V(0.02f, 0.80f), UI.V(0.1f, 0.84f), new Color(1, 1, 1, 0.8f));
             UI.Panel(p, UI.V(0.1f, 0.805f), UI.V(0.3f, 0.835f), new Color(0, 0, 0, 0.5f), "PowerBack");
             powerFill = UI.Panel(p, UI.V(0.1f, 0.805f), UI.V(0.3f, 0.835f), new Color(0.3f, 0.9f, 1f, 0.95f), "PowerFill").rectTransform;
+            UI.Label(p, "HP", 24, TextAnchor.MiddleLeft, UI.V(0.02f, 0.85f), UI.V(0.1f, 0.89f), new Color(1, 1, 1, 0.8f));
+            UI.Panel(p, UI.V(0.1f, 0.855f), UI.V(0.3f, 0.885f), new Color(0, 0, 0, 0.5f), "HpBack");
+            hpFill = UI.Panel(p, UI.V(0.1f, 0.855f), UI.V(0.3f, 0.885f), new Color(0.95f, 0.2f, 0.25f, 0.95f), "HpFill").rectTransform;
             UI.Btn(p, "GRIP", UI.V(0.42f, 0.06f), UI.V(0.50f, 0.15f), new Color(0.3f, 0.3f, 0.4f, 0.8f), ShowGrip, 26);
             UI.Btn(p, "EMOTES", UI.V(0.26f, 0.06f), UI.V(0.40f, 0.17f), new Color(0.7f, 0.3f, 0.9f, 0.75f), () => ShowEmotes(0), 28);
         }
@@ -648,6 +710,7 @@ namespace RunakRC
                     if (Input.GetKeyDown(KeyCode.Z)) atkReq = true;
                     if (Input.GetKeyDown(KeyCode.X)) waveReq = true;
                     if (Input.GetKeyDown(KeyCode.C)) dashReq = true;
+                    if (Input.GetKeyDown(KeyCode.G)) grabReq = true;
                 }
                 catch { }
                 footYaw += look.delta.x * 0.18f;
@@ -657,10 +720,17 @@ namespace RunakRC
                 hero.camYaw = footYaw;
                 hero.move = Vector2.ClampMagnitude(mv, 1f);
                 hero.run = runToggle || Input.GetKey(KeyCode.LeftShift);
+                bool jh = jumpHold.down, sh = swingHold.down;
+                try { jh |= Input.GetKey(KeyCode.Space); sh |= Input.GetKey(KeyCode.V); } catch { }
+                if (jh && !prevJump) jumpReq = true;
+                prevJump = jh;
+                hero.jumpHeld = jh; hero.swingHeld = sh;
                 hero.jumpReq |= jumpReq; jumpReq = false;
+                hero.grabReq |= grabReq; grabReq = false;
                 hero.attackReq |= atkReq; hero.waveReq |= waveReq; hero.dashReq |= dashReq;
                 atkReq = waveReq = dashReq = false;
                 powerFill.anchorMax = new Vector2(0.1f + 0.2f * hero.energy, 0.835f);
+                hpFill.anchorMax = new Vector2(0.1f + 0.2f * Mathf.Clamp01(hero.hp / hero.maxHp), 0.885f);
                 float dc = (hero.transform.position - me.transform.position).magnitude;
                 actLbl.text = dc < 6f ? "ENTER CAR" : "CAR " + Mathf.RoundToInt(dc) + "m";
                 Sfx.engine.rpm = 0f; Sfx.engine.load = 0f; Sfx.engine.boost = false;
@@ -688,14 +758,188 @@ namespace RunakRC
             return Mathf.Abs(nx) <= H && Mathf.Abs(nz) <= H;
         }
 
+        // ---------------------------------------------------------------- hero state, crimes, orbs
+        void TickHero(float dt)
+        {
+            if (hero == null || !onFoot) return;
+            if (hero.Dead)
+            {
+                deadT += dt;
+                if (deadT == dt) Say("DEFEATED", 2.5f);
+                if (deadT > 2.6f)
+                {
+                    deadT = 0;
+                    Save.coins = Mathf.Max(0, Save.coins - 50);
+                    hero.Revive(me.transform.position + me.transform.TransformDirection(Vector3.left) * 2.4f + Vector3.up * 0.3f);
+                    if (cState == 2) EndCrime(false, "CRIME GOT AWAY");
+                }
+                return;
+            }
+            deadT = 0;
+            if (hero.hp < hero.maxHp) hero.hp = Mathf.Min(hero.maxHp, hero.hp + 1.5f * dt);
+        }
+
+        string CrimeText()
+        {
+            if (cState == 0) return "";
+            int alive = 0;
+            foreach (Enemy e in foes) if (e != null && e.Alive) alive++;
+            string t = (cStory ? "STORY " + (Save.story + 1) + ": " : "STREET CRIME: ") + cName + "\n" + Mathf.Max(0, Mathf.CeilToInt(cTimer)) + "s   +" + cReward;
+            if (cState == 2) t += "\nENEMIES " + alive;
+            if (cState == 1) t += "\n" + Mathf.RoundToInt((cPos - ActorPos).magnitude) + " m";
+            if (cState == 3) t += "\nCATCH THE CAR";
+            return t;
+        }
+
+        void NewCrime()
+        {
+            cStory = rnd.NextDouble() < 0.55;
+            cKind = cStory ? Save.story % 3 : 0;
+            float tm = cKind == 2 ? 150f : (cKind == 1 ? 80f : 110f);
+            cTimer = tm;
+            cReward = cStory ? 150 + 60 * (Save.story % 3) : 60;
+            cGems = cStory && cKind == 2 ? 2 : 0;
+            cName = cKind == 0 ? (cStory ? "STOP THE ROBBERY" : "MUGGING") : (cKind == 1 ? "GETAWAY CAR CHASE" : "CRIME BOSS");
+            if (cKind == 1 && cars.Count > 0)
+            {
+                chase = cars[rnd.Next(cars.Count)];
+                chase.getaway = true;
+                cState = 3; cCatch = 0;
+                cPos = chase.t.position;
+                Say("A CAR IS FLEEING!", 2f);
+                return;
+            }
+            if (cKind == 1) cKind = 0;
+            Vector3 from = ActorPos;
+            for (int tries = 0; tries < 12; tries++)
+            {
+                int line = rnd.Next(-H, H + 1);
+                float along = Mathf.Lerp(-H * P, H * P, (float)rnd.NextDouble());
+                bool z = rnd.Next(2) == 0;
+                cPos = z ? new Vector3(line * P + 6f, 0.05f, along) : new Vector3(along, 0.05f, line * P + 6f);
+                float dd = (cPos - from).magnitude;
+                if (dd > 90f && dd < 260f) break;
+            }
+            cState = 1;
+            if (cBeacon != null) Object.Destroy(cBeacon);
+            cBeacon = Prim.Make(PrimitiveType.Cylinder, root.transform, cPos + Vector3.up * 30f, new Vector3(6f, 30f, 6f), Mats.Glow(new Color(1f, 0.15f, 0.15f, 0.45f)), false, "CrimeBeacon");
+            Say("CRIME ALERT!", 2f);
+        }
+
+        void SpawnFoes()
+        {
+            int n = cKind == 2 ? 2 : (cStory ? 3 : 2);
+            if (cKind == 2) { foes.Add(Enemy.Spawn(root.transform, cPos + new Vector3(0, 0, 5f), true, hero, npcPrefabs, allClips)); }
+            for (int i = 0; i < n; i++)
+            {
+                float a = i * (Mathf.PI * 2f / n) + 0.7f;
+                Vector3 p = cPos + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 6.5f;
+                foes.Add(Enemy.Spawn(root.transform, p, false, hero, npcPrefabs, allClips));
+            }
+            cState = 2;
+            Say(cKind == 2 ? "BOSS FIGHT!" : "TAKE THEM DOWN!", 2f);
+        }
+
+        void EndCrime(bool win, string msg)
+        {
+            foreach (Enemy e in foes) if (e != null) Object.Destroy(e.gameObject);
+            foes.Clear();
+            if (cBeacon != null) Object.Destroy(cBeacon);
+            if (chase != null) { chase.getaway = false; chase = null; }
+            if (win)
+            {
+                Save.coins += cReward; earned += cReward; Save.gems += cGems;
+                if (cStory) Save.story++;
+                Save.Commit(); Sfx.Win();
+                msg += "  +" + cReward;
+            }
+            else Sfx.Crash(0.5f);
+            Say(msg, 2.5f);
+            cState = 0; cNext = 20f + (float)rnd.NextDouble() * 30f;
+        }
+
+        void TickCrime(float dt)
+        {
+            if (cState == 0)
+            {
+                cNext -= dt;
+                if (cNext <= 0f) NewCrime();
+                return;
+            }
+            cTimer -= dt;
+            foes.RemoveAll(e => e == null);
+            if (cTimer <= 0f) { EndCrime(false, "THEY GOT AWAY"); return; }
+            if (cState == 1)
+            {
+                Vector3 d = cPos - ActorPos; d.y = 0;
+                if (d.magnitude < 45f)
+                {
+                    if (!onFoot) { if (bannerT <= 0) Say("GET OUT OF THE CAR!", 1.2f); }
+                    else SpawnFoes();
+                }
+            }
+            else if (cState == 2)
+            {
+                bool any = false;
+                foreach (Enemy e in foes) if (e.Alive) any = true;
+                if (!any) EndCrime(true, "CRIME STOPPED!");
+            }
+            else if (cState == 3)
+            {
+                if (chase == null) { EndCrime(false, "THEY GOT AWAY"); return; }
+                cPos = chase.t.position;
+                float d = (chase.t.position - ActorPos).magnitude;
+                cCatch = d < 9f ? cCatch + dt : Mathf.Max(0f, cCatch - dt);
+                if (cCatch > 1.2f) { chase.speed = 0f; EndCrime(true, "CAUGHT THEM!"); }
+            }
+        }
+
+        void SpawnOrbs(int n)
+        {
+            Material m = Mats.Glow(new Color(0.4f, 1f, 0.9f, 0.9f));
+            orbT = new Transform[n]; orbGot = new bool[n];
+            for (int k = 0; k < n; k++)
+            {
+                bool alongZ = rnd.Next(2) == 0;
+                int line = rnd.Next(-H, H + 1);
+                float along = Mathf.Lerp(-H * P, H * P, (float)rnd.NextDouble());
+                float off = ((float)rnd.NextDouble() - 0.5f) * 40f;
+                float y = k % 2 == 0 ? 1.4f : 8f + (float)rnd.NextDouble() * 32f;   // high ones: swing / glide to them
+                Vector3 pos = alongZ ? new Vector3(line * P + off, y, along) : new Vector3(along, y, line * P + off);
+                GameObject o = Prim.Make(PrimitiveType.Sphere, root.transform, pos, new Vector3(1.3f, 1.3f, 1.3f), m, false, "Orb");
+                o.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                orbT[k] = o.transform;
+            }
+        }
+
+        void UpdateOrbs(float dt)
+        {
+            if (orbT == null) return;
+            Vector3 p = ActorPos + Vector3.up * 1f;
+            for (int k = 0; k < orbT.Length; k++)
+            {
+                if (orbGot[k]) continue;
+                Transform o = orbT[k];
+                o.localScale = Vector3.one * (1.3f + 0.15f * Mathf.Sin(Time.time * 4f + k));
+                if ((o.position - p).sqrMagnitude < 9f)
+                {
+                    orbGot[k] = true; o.gameObject.SetActive(false);
+                    Save.orbs++;
+                    if (Save.orbs % 10 == 0) { Save.gems++; Say("+1 GEM!", 1.2f); } else Say("ORB " + Save.orbs, 0.6f);
+                    Sfx.Coin();
+                }
+            }
+        }
+
         void UpdateTraffic(float dt)
         {
             Vector3 pp = ActorPos;
             foreach (Traffic c in cars)
             {
                 Vector3 pos = c.t.position, h = c.heading;
-                float want = c.target;
+                float want = c.getaway ? 24f : c.target;
                 if (c.ignore > 0) c.ignore -= dt;
+                else if (c.getaway) { }
                 else
                 {
                     if (Ahead(pos, h, pp, 16f)) want = 0f;

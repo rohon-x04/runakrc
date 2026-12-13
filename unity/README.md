@@ -50,3 +50,14 @@ Traffic cars are driven by AI along the city roads. Real-life cars, buildings an
 ## Honest status
 This C# was written without Unity available to compile it, so expect to fix a few compile errors or tune values
 the first time you open it (check the Console, tell me the messages and I will fix them). The web version in `www/` is the tested one.
+
+## Hero powers (Open World, on foot)
+- **SWING** (hold, in the air): web-line to the nearest building up to 60 m ahead; release to keep your speed. Needs buildings with colliders (the CC0 kit has them).
+- **Glide**: hold JUMP while falling. **Wall-run**: hold JUMP against a wall in the air (1.5 s).
+- **Combo**: tap SLASH; the 3rd hit is a heavy strike that breaks an enemy's guard. **GRAB** pulls the nearest enemy in and ties them up. **WAVE** hits a wide cone.
+- **Crimes**: street crimes appear every 20-50 s (red beacon). Story crimes rotate robbery, getaway-car chase, crime boss; each success adds a story step, coins and gems.
+- **Orbs**: 40 collectibles, many high up (swing/glide to them); every 10 gives a gem.
+- **HEROES** (main menu): pick hero, buy suits (tints suit/cloth materials), 4 upgrades (health, damage, power regen, swing speed). Swing/glide/climb animations are used if a clip name contains swing/hang, glide/fly, climb/wall.
+- Keyboard: V swing, G grab, Z slash, X wave, C dash, Space jump.
+
+Status: untested (no Unity in the build sandbox). Please send any Console errors.

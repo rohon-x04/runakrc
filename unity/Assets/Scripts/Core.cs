@@ -75,6 +75,8 @@ namespace RunakRC
 
     public static class Save
     {
+        public static int suit = 0, suits = 1, orbs = 0, story = 0;
+        public static int[] hup = new int[4];
         public static int hero = 0, coins = 300, gems = 5, sel = 0, owned = 1, missions = 0, races = 0, wins = 0;
         public static int[] paint = new int[8];
         static int[] up = new int[24];
@@ -92,6 +94,9 @@ namespace RunakRC
             gems = PlayerPrefs.GetInt("gems", 5);
             sel = PlayerPrefs.GetInt("sel", 0);
             hero = PlayerPrefs.GetInt("hero", 0);
+            suit = PlayerPrefs.GetInt("suit", 0); suits = PlayerPrefs.GetInt("suits", 1) | 1;
+            orbs = PlayerPrefs.GetInt("orbs", 0); story = PlayerPrefs.GetInt("story", 0);
+            for (int i = 0; i < hup.Length; i++) hup[i] = PlayerPrefs.GetInt("hup" + i, 0);
             owned = PlayerPrefs.GetInt("owned", 1) | 1;
             missions = PlayerPrefs.GetInt("missions", 0);
             races = PlayerPrefs.GetInt("races", 0);
@@ -109,6 +114,9 @@ namespace RunakRC
             PlayerPrefs.SetInt("gems", gems);
             PlayerPrefs.SetInt("sel", sel);
             PlayerPrefs.SetInt("hero", hero);
+            PlayerPrefs.SetInt("suit", suit); PlayerPrefs.SetInt("suits", suits);
+            PlayerPrefs.SetInt("orbs", orbs); PlayerPrefs.SetInt("story", story);
+            for (int i = 0; i < hup.Length; i++) PlayerPrefs.SetInt("hup" + i, hup[i]);
             PlayerPrefs.SetInt("owned", owned);
             PlayerPrefs.SetInt("missions", missions);
             PlayerPrefs.SetInt("races", races);
