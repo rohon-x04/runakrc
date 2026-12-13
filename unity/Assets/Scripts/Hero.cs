@@ -187,12 +187,12 @@ namespace RunakRC
             {
                 if (!warned) { warned = true; Debug.LogWarning("RunakRC: no character in Assets/Resources/Characters (male.prefab / female.prefab). Using a placeholder."); }
                 h.placeholder = true;
-                GameObject m = new GameObject("Placeholder");
-                m.transform.SetParent(root.transform, false);
-                Color body = which % 2 == 0 ? new Color(0.2f, 0.4f, 0.9f) : new Color(0.95f, 0.4f, 0.7f);
-                Prim.Make(PrimitiveType.Capsule, m.transform, new Vector3(0, 0.75f, 0), new Vector3(0.55f, 0.75f, 0.55f), Mats.Lit(body, 0.2f, 0f), false, "Body");
-                Prim.Make(PrimitiveType.Sphere, m.transform, new Vector3(0, 1.62f, 0), new Vector3(0.4f, 0.4f, 0.4f), Mats.Lit(new Color(0.95f, 0.8f, 0.7f), 0.2f, 0f), false, "Head");
-                Prim.Make(PrimitiveType.Sphere, m.transform, new Vector3(0, 1.72f, -0.02f), new Vector3(0.44f, 0.3f, 0.44f), Mats.Lit(which % 2 == 0 ? new Color(0.1f, 0.1f, 0.15f) : new Color(0.6f, 0.2f, 0.9f), 0.3f, 0f), false, "Hair");
+                bool male = which % 2 == 0;
+                GameObject m = Models.Human(root.transform,
+                    male ? new Color(0.2f, 0.4f, 0.9f) : new Color(0.95f, 0.4f, 0.7f),
+                    male ? new Color(0.12f, 0.12f, 0.18f) : new Color(0.2f, 0.15f, 0.3f),
+                    new Color(0.95f, 0.8f, 0.7f),
+                    male ? new Color(0.1f, 0.1f, 0.15f) : new Color(0.6f, 0.2f, 0.9f), 1f);
                 h.model = m.transform;
             }
             h.katana = BuildKatana(h);

@@ -54,8 +54,7 @@ namespace RunakRC
             else
             {
                 if (warned.Add(s.id)) Debug.LogWarning("RunakRC: no model for car '" + s.id + "'. Put a prefab at Assets/Resources/Cars/" + s.id + ".prefab (or run RunakRC > Setup Imported Assets).");
-                Material m = Mats.Lit(new Color(0.5f, 0.5f, 0.55f), 0.3f, 0f);
-                Prim.Make(PrimitiveType.Cube, bodyGo.transform, new Vector3(0, 0.6f, 0), new Vector3(W, 1.0f, L), m);
+                Models.Car(bodyGo.transform, s, paint, vis);
             }
 
             // skid trails behind the rear wheels
