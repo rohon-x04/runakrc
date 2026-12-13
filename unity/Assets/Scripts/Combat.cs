@@ -109,7 +109,6 @@ namespace RunakRC
             float dt = Time.deltaTime;
             if (down || tied)
             {
-                Quaternion tilt = Quaternion.Euler(down ? 85f : 0f, transform.eulerAngles.y, 0);
                 if (down) body.localRotation = Quaternion.Slerp(body.localRotation, Quaternion.Euler(85f, 0, 0), 8f * dt);
                 else body.localScale = Vector3.Lerp(body.localScale, new Vector3(1f, 0.6f, 1f) * (boss ? 1.1f : 1f), 5f * dt);
                 deadT -= dt;
