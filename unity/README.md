@@ -61,3 +61,11 @@ the first time you open it (check the Console, tell me the messages and I will f
 - Keyboard: V swing, G grab, Z slash, X wave, C dash, Space jump.
 
 Status: untested (no Unity in the build sandbox). Please send any Console errors.
+
+## City life (Vice Vegas style)
+- **Gang districts**: Downtown (American Mob), Chinatown/Triad (SE, red gate and lanterns), Russian Quarter/Bratva, Mexican Quarter/Cartel, Little Tokyo/Yakuza. Crimes use the gang of the area and tint the thugs in the gang colour.
+- **Wanted level**: hurting pedestrians raises stars (max 3); police chase you until it expires.
+- **RIDES** button (on foot): skateboard (free), BMX, motorbike, tank, helicopter, plane. Buy at the GEAR SHOP kiosk (orange beam, centre of the city). Joystick steers, JUMP = jump/climb, SWING = descend, SLASH/WAVE = fire (tank, heli, plane). GET OFF button exits.
+- **Kiosks**: gear shop, hair salon (40 coins, recolours hair), four train stations (fast travel, 20 coins). Walk up and tap the SHOP button.
+- **Off-road**: the hills around the city have stunt ramps; ride or fly there.
+- Rides are simple built-in shapes, not photoreal models.

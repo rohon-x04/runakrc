@@ -19,7 +19,7 @@ namespace RunakRC
 
         public bool Alive { get { return !down && !tied; } }
 
-        public static Enemy Spawn(Transform parent, Vector3 pos, bool isBoss, Hero target, GameObject[] npcPrefabs, AnimationClip[] clips)
+        public static Enemy Spawn(Transform parent, Vector3 pos, bool isBoss, Hero target, GameObject[] npcPrefabs, AnimationClip[] clips, Color tint = default(Color))
         {
             GameObject go = new GameObject(isBoss ? "Boss" : "Thug");
             go.transform.SetParent(parent, false);
@@ -48,7 +48,7 @@ namespace RunakRC
                     foreach (Renderer r in rs)
                     {
                         Material[] ms = r.materials;
-                        for (int k = 0; k < ms.Length; k++) if (ms[k].HasProperty("_Color")) ms[k].color = Color.Lerp(ms[k].color, isBoss ? new Color(0.5f, 0.05f, 0.05f) : new Color(0.6f, 0.15f, 0.15f), 0.45f);
+                        for (int k = 0; k < ms.Length; k++) if (ms[k].HasProperty("_Color")) ms[k].color = Color.Lerp(ms[k].color, tint.a > 0f ? tint : (isBoss ? new Color(0.5f, 0.05f, 0.05f) : new Color(0.6f, 0.15f, 0.15f)), 0.45f);
                         r.materials = ms;
                     }
                 }
@@ -69,7 +69,7 @@ namespace RunakRC
             {
                 m = new GameObject("Placeholder");
                 m.transform.SetParent(go.transform, false);
-                Color c = isBoss ? new Color(0.45f, 0.05f, 0.08f) : new Color(0.7f, 0.18f, 0.18f);
+                Color c = tint.a > 0f ? (isBoss ? tint * 0.7f : tint) : (isBoss ? new Color(0.45f, 0.05f, 0.08f) : new Color(0.7f, 0.18f, 0.18f)); c.a = 1f;
                 Prim.Make(PrimitiveType.Capsule, m.transform, new Vector3(0, 0.9f * scale, 0), new Vector3(0.6f, 0.9f, 0.6f) * scale, Mats.Lit(c, 0.2f, 0f), false, "Body");
                 Prim.Make(PrimitiveType.Sphere, m.transform, new Vector3(0, 1.85f * scale, 0), new Vector3(0.42f, 0.42f, 0.42f) * scale, Mats.Lit(new Color(0.9f, 0.75f, 0.65f), 0.2f, 0f), false, "Head");
                 Prim.Make(PrimitiveType.Cube, m.transform, new Vector3(0, 1.1f * scale, 0.35f), new Vector3(0.1f, 0.1f, 0.6f) * scale, Mats.Lit(new Color(0.15f, 0.15f, 0.15f), 0.3f, 0f), false, "Club");

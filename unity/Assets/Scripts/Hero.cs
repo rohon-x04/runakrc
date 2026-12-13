@@ -202,6 +202,7 @@ namespace RunakRC
             h.regen = 0.04f * (1f + 0.25f * Save.hup[2]);
             h.swingMul = 1f + 0.15f * Save.hup[3];
             h.ApplySuit(Save.suit);
+            h.ApplyHair(Save.hair);
             return h;
         }
 
@@ -309,6 +310,24 @@ namespace RunakRC
                     string n = ms[k].name.ToLowerInvariant();
                     bool hit = placeholder;
                     foreach (string key in keys) if (n.Contains(key)) hit = true;
+                    if (hit && ms[k].HasProperty("_Color")) { ms[k].color = c; ch = true; }
+                }
+                if (ch) r.materials = ms;
+            }
+        }
+
+        /// <summary>Hair colour from the salon (materials named hair; placeholder: its Hair sphere).</summary>
+        public void ApplyHair(int i)
+        {
+            if (model == null || i <= 0) return;
+            Color c = Pal.Paints[Mathf.Abs(i) % Pal.Paints.Length];
+            foreach (Renderer r in model.GetComponentsInChildren<Renderer>())
+            {
+                Material[] ms = r.materials;
+                bool ch = false;
+                for (int k = 0; k < ms.Length; k++)
+                {
+                    bool hit = placeholder ? r.gameObject.name == "Hair" : ms[k].name.ToLowerInvariant().Contains("hair");
                     if (hit && ms[k].HasProperty("_Color")) { ms[k].color = c; ch = true; }
                 }
                 if (ch) r.materials = ms;

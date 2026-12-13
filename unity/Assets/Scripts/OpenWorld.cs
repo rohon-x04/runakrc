@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace RunakRC
 {
-    public class OpenWorldMode : Mode
+    public partial class OpenWorldMode : Mode
     {
         const float P = 110f, RW = 22f;
         const int H = 3;
@@ -81,6 +81,7 @@ namespace RunakRC
             SpawnAnimals(36);
             SpawnCoins(110);
             SpawnOrbs(40);
+            BuildExtras();
             BuildHud();
             NewMission();
             g.rig.target = me.transform;
@@ -320,14 +321,14 @@ namespace RunakRC
             foreach (Ped p in peds)
             {
                 Vector3 d = p.t.position - origin; d.y = 0;
-                if (p.down <= 0 && d.magnitude < reach && Vector3.Dot(d.normalized, fwd) > 0.1f) { KnockPed(p); hits++; }
+                if (p.down <= 0 && d.magnitude < reach && Vector3.Dot(d.normalized, fwd) > 0.1f) { KnockPed(p); hits++; AddWanted(); }
             }
             foreach (Animal a in animals)
             {
                 Vector3 d = a.t.position - origin; d.y = 0;
                 if (a.down <= 0 && d.magnitude < reach && Vector3.Dot(d.normalized, fwd) > 0.1f) { a.Knock(); hits++; }
             }
-            foreach (Enemy e in foes)
+            foreach (Enemy e in Hostiles())
             {
                 if (e == null || !e.Alive) continue;
                 Vector3 d = e.transform.position - origin; d.y = 0;
@@ -342,7 +343,7 @@ namespace RunakRC
         void OnGrab(Vector3 origin, Vector3 fwd)
         {
             Enemy best = null; float bd = 22f;
-            foreach (Enemy e in foes)
+            foreach (Enemy e in Hostiles())
             {
                 if (e == null || !e.Alive) continue;
                 Vector3 d = e.transform.position - origin; d.y = 0;
@@ -359,7 +360,7 @@ namespace RunakRC
             w.transform.rotation = Quaternion.LookRotation(fwd);
             w.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             waves.Add(new Wave { t = w.transform, dir = fwd, life = 1.1f });
-            foreach (Enemy e in foes)
+            foreach (Enemy e in Hostiles())
             {
                 if (e == null || !e.Alive) continue;
                 Vector3 d = e.transform.position - origin; d.y = 0;
@@ -436,7 +437,7 @@ namespace RunakRC
             UI.Panel(u, UI.V(0.70f, 0.70f), UI.V(0.90f, 0.74f), new Color(0, 0, 0, 0.5f), "NitroBack");
             nitFill = UI.Panel(u, UI.V(0.70f, 0.70f), UI.V(0.90f, 0.74f), new Color(1f, 0.6f, 0.1f, 0.95f), "NitroFill").rectTransform;
             coinTxt = UI.Label(u, "", 44, TextAnchor.UpperLeft, UI.V(0.02f, 0.90f), UI.V(0.3f, 0.99f), Pal.Gold);
-            crimeTxt = UI.Label(u, "", 28, TextAnchor.UpperLeft, UI.V(0.02f, 0.62f), UI.V(0.34f, 0.79f), new Color(1f, 0.5f, 0.5f));
+            crimeTxt = UI.Label(u, "", 28, TextAnchor.UpperLeft, UI.V(0.02f, 0.52f), UI.V(0.36f, 0.80f), new Color(1f, 0.75f, 0.5f));
             missionTxt = UI.Label(u, "", 36, TextAnchor.UpperCenter, UI.V(0.25f, 0.88f), UI.V(0.70f, 0.99f), Color.white);
             timeTxt = UI.Label(u, "", 54, TextAnchor.UpperCenter, UI.V(0.35f, 0.78f), UI.V(0.65f, 0.89f), Pal.Cyan);
             distTxt = UI.Label(u, "", 30, TextAnchor.UpperCenter, UI.V(0.35f, 0.72f), UI.V(0.65f, 0.79f), new Color(1, 1, 1, 0.8f));
@@ -544,6 +545,8 @@ namespace RunakRC
             TickMission(dt);
             TickCrime(dt);
             UpdateOrbs(dt);
+            TickWanted(dt);
+            UpdateSpots(dt);
             TickHero(dt);
 
             if (Mathf.Abs(me.fwdSpeed) < 1.5f && me.input.throttle > 0.5f) stuck += dt; else stuck = 0;
@@ -584,7 +587,7 @@ namespace RunakRC
                 arrow.localRotation = Quaternion.Euler(0, 0, -ang2);
                 arrow.gameObject.SetActive(true);
             }
-            crimeTxt.text = CrimeText();
+            crimeTxt.text = ZoneText() + WantedText() + CrimeText();
         }
 
         Vector3 ActorPos { get { return onFoot ? hero.transform.position : me.transform.position; } }
@@ -617,6 +620,7 @@ namespace RunakRC
             UI.Label(p, "HP", 24, TextAnchor.MiddleLeft, UI.V(0.02f, 0.85f), UI.V(0.1f, 0.89f), new Color(1, 1, 1, 0.8f));
             UI.Panel(p, UI.V(0.1f, 0.855f), UI.V(0.3f, 0.885f), new Color(0, 0, 0, 0.5f), "HpBack");
             hpFill = UI.Panel(p, UI.V(0.1f, 0.855f), UI.V(0.3f, 0.885f), new Color(0.95f, 0.2f, 0.25f, 0.95f), "HpFill").rectTransform;
+            BuildExtraUI(p);
             UI.Btn(p, "GRIP", UI.V(0.42f, 0.06f), UI.V(0.50f, 0.15f), new Color(0.3f, 0.3f, 0.4f, 0.8f), ShowGrip, 26);
             UI.Btn(p, "EMOTES", UI.V(0.26f, 0.06f), UI.V(0.40f, 0.17f), new Color(0.7f, 0.3f, 0.9f, 0.75f), () => ShowEmotes(0), 28);
         }
@@ -668,6 +672,7 @@ namespace RunakRC
 
         void ToggleCar()
         {
+            if (riding) { ExitRide(); return; }
             if (onFoot)
             {
                 if ((hero.transform.position - me.transform.position).magnitude > 6f) { Say("GET CLOSER TO THE CAR", 1.2f); return; }
@@ -717,6 +722,7 @@ namespace RunakRC
                 g.rig.manualPitch = Mathf.Clamp(g.rig.manualPitch - look.delta.y * 0.12f, -5f, 60f);
                 look.delta = Vector2.zero;
                 g.rig.manualYaw = footYaw;
+                if (riding) { TickRide(dt, mv); return; }
                 hero.camYaw = footYaw;
                 hero.move = Vector2.ClampMagnitude(mv, 1f);
                 hero.run = runToggle || Input.GetKey(KeyCode.LeftShift);
@@ -764,6 +770,7 @@ namespace RunakRC
             if (hero == null || !onFoot) return;
             if (hero.Dead)
             {
+                if (riding) ExitRide();
                 deadT += dt;
                 if (deadT == dt) Say("DEFEATED", 2.5f);
                 if (deadT > 2.6f)
@@ -784,7 +791,7 @@ namespace RunakRC
             if (cState == 0) return "";
             int alive = 0;
             foreach (Enemy e in foes) if (e != null && e.Alive) alive++;
-            string t = (cStory ? "STORY " + (Save.story + 1) + ": " : "STREET CRIME: ") + cName + "\n" + Mathf.Max(0, Mathf.CeilToInt(cTimer)) + "s   +" + cReward;
+            string t = (cStory ? "STORY " + (Save.story + 1) + ": " : "STREET CRIME: ") + GangAt(cPos) + " - " + cName + "\n" + Mathf.Max(0, Mathf.CeilToInt(cTimer)) + "s   +" + cReward;
             if (cState == 2) t += "\nENEMIES " + alive;
             if (cState == 1) t += "\n" + Mathf.RoundToInt((cPos - ActorPos).magnitude) + " m";
             if (cState == 3) t += "\nCATCH THE CAR";
@@ -829,12 +836,12 @@ namespace RunakRC
         void SpawnFoes()
         {
             int n = cKind == 2 ? 2 : (cStory ? 3 : 2);
-            if (cKind == 2) { foes.Add(Enemy.Spawn(root.transform, cPos + new Vector3(0, 0, 5f), true, hero, npcPrefabs, allClips)); }
+            if (cKind == 2) { foes.Add(Enemy.Spawn(root.transform, cPos + new Vector3(0, 0, 5f), true, hero, npcPrefabs, allClips, GangTint(cPos))); }
             for (int i = 0; i < n; i++)
             {
                 float a = i * (Mathf.PI * 2f / n) + 0.7f;
                 Vector3 p = cPos + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 6.5f;
-                foes.Add(Enemy.Spawn(root.transform, p, false, hero, npcPrefabs, allClips));
+                foes.Add(Enemy.Spawn(root.transform, p, false, hero, npcPrefabs, allClips, GangTint(cPos)));
             }
             cState = 2;
             Say(cKind == 2 ? "BOSS FIGHT!" : "TAKE THEM DOWN!", 2f);
