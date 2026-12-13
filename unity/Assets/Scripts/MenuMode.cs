@@ -174,6 +174,13 @@ namespace RunakRC
             carName = UI.Label(p, "", 60, TextAnchor.MiddleLeft, UI.V(0.64f, 0.88f), UI.V(0.99f, 0.98f), Color.white);
             carTag = UI.Label(p, "", 28, TextAnchor.MiddleLeft, UI.V(0.64f, 0.82f), UI.V(0.99f, 0.89f), new Color(1, 1, 1, 0.7f));
             carStatsTxt = UI.Label(p, "", 30, TextAnchor.UpperLeft, UI.V(0.64f, 0.63f), UI.V(0.99f, 0.81f), Pal.Cyan);
+            UI.Btn(p, "TURN CAR 180", UI.V(0.14f, 0.88f), UI.V(0.32f, 0.97f), Grey, () =>
+            {
+                string k = "yaw_" + Cars.All[viewCar].id;
+                PlayerPrefs.SetFloat(k, (PlayerPrefs.GetFloat(k, 0f) + 180f) % 360f);
+                PlayerPrefs.Save();
+                SpawnShowCar();
+            }, 24);
             buyBtn = UI.Btn(p, "", UI.V(0.64f, 0.50f), UI.V(0.98f, 0.61f), Btn3, OnBuy, 40);
             buyLbl = buyBtn.GetComponentInChildren<Text>();
             for (int i = 0; i < Pal.Paints.Length; i++)

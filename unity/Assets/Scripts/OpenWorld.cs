@@ -21,6 +21,7 @@ namespace RunakRC
         List<Animal> animals = new List<Animal>();
         List<Wave> waves = new List<Wave>();
         GameObject[] npcPrefabs;
+        GameObject[] trafficPrefabs;
         AnimationClip[] allClips;
         RectTransform powerFill;
         bool atkReq, dashReq, waveReq;
@@ -59,6 +60,7 @@ namespace RunakRC
             BuildCity();
             SpawnPlayer();
             SpawnHero();
+            trafficPrefabs = Resources.LoadAll<GameObject>("Traffic");
             SpawnTraffic(22);
             LoadNpcAssets();
             SpawnPeds(60);
@@ -181,17 +183,38 @@ namespace RunakRC
                 Vector3 pos = alongZ ? new Vector3(line * P, 0.08f, along) : new Vector3(along, 0.08f, line * P);
                 pos += right * 5f;
                 if ((pos - me.transform.position).magnitude < 50f) { k--; continue; }
-                int ci = rnd.Next(8);
-                CarVisual v;
-                GameObject go = CarBuilder.Build(Cars.All[ci], Pal.Paints[rnd.Next(Pal.Paints.Length)], out v);
-                go.transform.SetParent(root.transform, false);
-                go.transform.position = pos;
-                go.transform.rotation = Quaternion.LookRotation(hd);
+                GameObject go;
+                Vector3 csize;
+                if (trafficPrefabs.Length > 0)
+                {
+                    GameObject pf = trafficPrefabs[rnd.Next(trafficPrefabs.Length)];
+                    go = new GameObject("Traffic_" + pf.name);
+                    go.transform.SetParent(root.transform, false);
+                    go.transform.position = pos;
+                    go.transform.rotation = Quaternion.LookRotation(hd);
+                    GameObject inst = Object.Instantiate(pf, go.transform);
+                    Buildings.Strip(inst);
+                    inst.transform.localRotation = Quaternion.identity;
+                    string nm = pf.name.ToLowerInvariant();
+                    float len = nm.Contains("onibus") ? 10f : nm.Contains("caminhao") ? 8f : 4.4f;
+                    Bounds bb = Buildings.FitLength(inst, len);
+                    csize = new Vector3(bb.size.x, Mathf.Max(1.2f, bb.size.y), bb.size.z);
+                }
+                else
+                {
+                    int ci = rnd.Next(8);
+                    CarVisual v;
+                    go = CarBuilder.Build(Cars.All[ci], Pal.Paints[rnd.Next(Pal.Paints.Length)], out v);
+                    go.transform.SetParent(root.transform, false);
+                    go.transform.position = pos;
+                    go.transform.rotation = Quaternion.LookRotation(hd);
+                    csize = new Vector3(Cars.All[ci].W * 0.96f, 1.1f, Cars.All[ci].L * 0.98f);
+                }
                 Rigidbody rb = go.AddComponent<Rigidbody>();
                 rb.isKinematic = true;
                 BoxCollider bc = go.AddComponent<BoxCollider>();
-                bc.center = new Vector3(0, 0.56f, 0);
-                bc.size = new Vector3(Cars.All[ci].W * 0.96f, 1.1f, Cars.All[ci].L * 0.98f);
+                bc.center = new Vector3(0, csize.y / 2f, 0);
+                bc.size = csize;
                 Traffic t = new Traffic { t = go.transform, heading = hd, target = Mathf.Lerp(9f, 15f, (float)rnd.NextDouble()) };
                 t.speed = t.target;
                 cars.Add(t);
@@ -532,6 +555,7 @@ namespace RunakRC
             UI.Label(p, "POWER", 24, TextAnchor.MiddleLeft, UI.V(0.02f, 0.80f), UI.V(0.1f, 0.84f), new Color(1, 1, 1, 0.8f));
             UI.Panel(p, UI.V(0.1f, 0.805f), UI.V(0.3f, 0.835f), new Color(0, 0, 0, 0.5f), "PowerBack");
             powerFill = UI.Panel(p, UI.V(0.1f, 0.805f), UI.V(0.3f, 0.835f), new Color(0.3f, 0.9f, 1f, 0.95f), "PowerFill").rectTransform;
+            UI.Btn(p, "GRIP", UI.V(0.42f, 0.06f), UI.V(0.50f, 0.15f), new Color(0.3f, 0.3f, 0.4f, 0.8f), ShowGrip, 26);
             UI.Btn(p, "EMOTES", UI.V(0.26f, 0.06f), UI.V(0.40f, 0.17f), new Color(0.7f, 0.3f, 0.9f, 0.75f), () => ShowEmotes(0), 28);
         }
 
@@ -557,6 +581,27 @@ namespace RunakRC
             UI.Btn(p, "<", UI.V(0.03f, 0.03f), UI.V(0.2f, 0.14f), new Color(0.25f, 0.25f, 0.32f), () => ShowEmotes(emotePage - 1), 40);
             UI.Btn(p, ">", UI.V(0.22f, 0.03f), UI.V(0.39f, 0.14f), new Color(0.25f, 0.25f, 0.32f), () => ShowEmotes(emotePage + 1), 40);
             UI.Btn(p, "CLOSE", UI.V(0.75f, 0.03f), UI.V(0.97f, 0.14f), new Color(0.85f, 0.25f, 0.35f), () => Object.Destroy(emotePanel), 36);
+        }
+
+        GameObject gripPanel;
+        void ShowGrip()
+        {
+            if (gripPanel != null) { Object.Destroy(gripPanel); return; }
+            gripPanel = UI.Panel(g.ui.transform, UI.V(0.3f, 0.25f), UI.V(0.7f, 0.85f), new Color(0, 0, 0, 0.85f), "Grip").gameObject;
+            Transform p = gripPanel.transform;
+            UI.Label(p, "KATANA GRIP  (tap until the blade points forward)", 30, TextAnchor.MiddleCenter, UI.V(0.02f, 0.88f), UI.V(0.98f, 0.99f), Pal.Cyan);
+            string[] names = { "TURN X", "TURN Y", "TURN Z", "SLIDE" };
+            float[] step = { 15f, 15f, 15f, 0.02f };
+            for (int i = 0; i < 4; i++)
+            {
+                int ax = i; float st = step[i];
+                float y = 0.66f - i * 0.17f;
+                UI.Label(p, names[i], 30, TextAnchor.MiddleLeft, UI.V(0.05f, y), UI.V(0.3f, y + 0.13f), Color.white);
+                UI.Btn(p, "-", UI.V(0.35f, y), UI.V(0.55f, y + 0.13f), new Color(0.3f, 0.3f, 0.5f), () => hero.NudgeGrip(ax, -st), 40);
+                UI.Btn(p, "+", UI.V(0.6f, y), UI.V(0.8f, y + 0.13f), new Color(0.3f, 0.3f, 0.5f), () => hero.NudgeGrip(ax, st), 40);
+            }
+            UI.Btn(p, "RESET", UI.V(0.05f, 0.02f), UI.V(0.4f, 0.14f), new Color(0.6f, 0.3f, 0.2f), () => hero.ResetGrip(), 30);
+            UI.Btn(p, "DONE", UI.V(0.6f, 0.02f), UI.V(0.95f, 0.14f), new Color(0.2f, 0.6f, 0.4f), () => Object.Destroy(gripPanel), 30);
         }
 
         void ToggleCar()

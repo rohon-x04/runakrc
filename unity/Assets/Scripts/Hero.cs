@@ -208,9 +208,9 @@ namespace RunakRC
             {
                 k.transform.SetParent(hand, false);
                 k.transform.localScale = Vector3.one / Mathf.Max(0.001f, hand.lossyScale.x);
-                k.transform.localPosition = new Vector3(0, 0.04f, 0);
-                k.transform.localRotation = Quaternion.Euler(-90f, 0, 0);   // blade along the hand bone; adjust if your rig differs
                 h.handKatana = true;
+                h.katana = k;
+                h.ApplyGrip();   // saved grip (GRIP button in game)
             }
             else
             {
@@ -219,6 +219,34 @@ namespace RunakRC
                 k.transform.localRotation = Quaternion.identity;
             }
             return k;
+        }
+
+        // grip calibration, saved on the phone: rotation x/y/z (degrees) and offset along the bone
+        public static Vector4 Grip
+        {
+            get { return new Vector4(PlayerPrefs.GetFloat("grip_rx", -90f), PlayerPrefs.GetFloat("grip_ry", 0f), PlayerPrefs.GetFloat("grip_rz", 0f), PlayerPrefs.GetFloat("grip_py", 0.04f)); }
+        }
+
+        public void NudgeGrip(int axis, float delta)
+        {
+            string[] keys = { "grip_rx", "grip_ry", "grip_rz", "grip_py" };
+            PlayerPrefs.SetFloat(keys[axis], Grip[axis] + delta);
+            PlayerPrefs.Save();
+            ApplyGrip();
+        }
+
+        public void ResetGrip()
+        {
+            foreach (string k in new[] { "grip_rx", "grip_ry", "grip_rz", "grip_py" }) PlayerPrefs.DeleteKey(k);
+            ApplyGrip();
+        }
+
+        public void ApplyGrip()
+        {
+            if (katana == null || !handKatana) return;
+            Vector4 g = Grip;
+            katana.transform.localRotation = Quaternion.Euler(g.x, g.y, g.z);
+            katana.transform.localPosition = new Vector3(0, g.w, 0);
         }
 
         public void AddEnergy(float e) { energy = Mathf.Clamp01(energy + e); }

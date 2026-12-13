@@ -13,3 +13,8 @@ Fill in author + licence for every downloaded model before publishing (CC-BY nee
 | apex | Free Lamborghini Terzo Millennio | ? | ? |
 
 Cars are shown in-game under generic names (Street Tuner, Muscle GT, ...) - no brand names or logos.
+
+## Included CC0 models
+`Assets/Resources/Buildings`, `Traffic` and `Trees` hold models from **Low Poly City Kit** by kkyqr (CC0 1.0, public domain):
+https://github.com/kayquer/kit-cidade-lowpoly - houses, apartments, shops, public buildings, 8 vehicles for city traffic, 3 trees. Licence text: `Assets/Resources/LOW-POLY-CITY-KIT-LICENSE.txt`.
+These are flat-colour low-poly models, not photoreal.

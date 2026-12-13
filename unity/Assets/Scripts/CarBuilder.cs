@@ -37,12 +37,12 @@ namespace RunakRC
                 inst.name = "Model";
                 Buildings.Strip(inst);
                 inst.transform.localPosition = Vector3.zero;
-                inst.transform.localRotation = Quaternion.identity;
+                inst.transform.localRotation = Quaternion.Euler(0, PlayerPrefs.GetFloat("yaw_" + s.id, 0f), 0);
                 Renderer[] rs = inst.GetComponentsInChildren<Renderer>();
                 if (rs.Length > 0)
                 {
                     Bounds b = Encap(rs);
-                    if (b.size.x > b.size.z * 1.3f) { inst.transform.localRotation = Quaternion.Euler(0, 90, 0); b = Encap(rs); }
+                    if (b.size.x > b.size.z * 1.3f) { inst.transform.localRotation = Quaternion.Euler(0, 90 + PlayerPrefs.GetFloat("yaw_" + s.id, 0f), 0); b = Encap(rs); }
                     inst.transform.localScale *= L / Mathf.Max(0.01f, b.size.z);
                     b = Encap(rs);
                     Vector3 rp = root.transform.position;

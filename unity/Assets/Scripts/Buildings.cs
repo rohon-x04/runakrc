@@ -32,6 +32,23 @@ namespace RunakRC
             inst.transform.position += new Vector3(p.x - b.center.x, p.y - b.min.y, p.z - b.center.z);
         }
 
+        /// <summary>Scales a model so its longest horizontal side equals length, centred on its parent, resting on the ground.</summary>
+        public static Bounds FitLength(GameObject inst, float length)
+        {
+            Renderer[] rs = inst.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return new Bounds(inst.transform.position, Vector3.one);
+            Bounds b = rs[0].bounds;
+            for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+            inst.transform.localScale *= length / Mathf.Max(0.05f, Mathf.Max(b.size.x, b.size.z));
+            b = rs[0].bounds;
+            for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+            Vector3 p = inst.transform.parent != null ? inst.transform.parent.position : Vector3.zero;
+            inst.transform.position += new Vector3(p.x - b.center.x, p.y - b.min.y, p.z - b.center.z);
+            b = rs[0].bounds;
+            for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+            return b;
+        }
+
         static GameObject[] list;
         static bool warned;
 

@@ -34,6 +34,11 @@ rotate the camera by dragging the right side, and get back in. **EMOTES** opens 
 - Trees: `Assets/Models/Trees` (optional). Run **RunakRC > Setup Imported Assets** afterwards.
 I cannot create anime character models or 100 motion-captured animations myself - those come from your downloads. Without them a coloured placeholder character is used.
 
+### Included city models, katana grip and car flip
+The repo now ships CC0 low-poly city models (59 buildings, 8 traffic vehicles, 3 trees) so the city has buildings without any Asset Store pack. They are low-poly, not photoreal.
+- **GRIP** button (on foot): nudge the katana's rotation/offset until it sits in the hand; it is saved on the phone.
+- **TURN CAR 180** (garage): flips a model that faces backwards; saved per car.
+
 ### Katana, powers, NPCs, animals
 On foot you carry a glowing katana: **SLASH** (Z), **WAVE** (X, shoots an energy slash wave) and **DASH** (C). The POWER bar refills by itself and when you hit things.
 Pedestrians use your `Characters/NPC` models with walk/run/idle animation (only near you, to keep phones fast); deer and boar wander the jungle and run away.
