@@ -29,7 +29,7 @@ namespace RunakRC
     public static class Cars
     {
         /// <summary>The first PlayerCount entries are the drivable sport cars; the rest are NPC traffic only.</summary>
-        public const int PlayerCount = 5;
+        public const int PlayerCount = 9;
         public static readonly CarSpec[] All =
         {
             // drivable sport cars (garage, career, quick race, open world)
@@ -38,6 +38,10 @@ namespace RunakRC
             new CarSpec("roadster","Roadster S",    "Low, light and quick",       2500, false, 60, 38, 1.15f, 4.0f, 1.80f, 0.36f),
             new CarSpec("hyper",   "Hyper Concept", "Razor sharp, ultimate speed", 4000, false, 66, 40, 1.10f, 4.5f, 2.05f, 0.37f),
             new CarSpec("apex",    "Apex Zero",     "The ultimate hypercar",      150,  true,  72, 44, 1.05f, 4.6f, 2.10f, 0.37f),
+            new CarSpec("nova",    "Nova GT",       "Hypercar, balanced and fast", 120, true,  70, 42, 1.10f, 4.5f, 2.05f, 0.37f),
+            new CarSpec("specter", "Specter R",     "Hypercar, drift monster",     160, true,  68, 41, 1.30f, 4.4f, 2.00f, 0.37f),
+            new CarSpec("vortex",  "Vortex X",      "Hypercar, brutal launch",     200, true,  74, 46, 0.95f, 4.6f, 2.10f, 0.38f),
+            new CarSpec("inferno", "Inferno SV",    "Hypercar, top speed king",    260, true,  78, 45, 1.00f, 4.7f, 2.10f, 0.38f),
             // NPC traffic only (not drivable by the player)
             new CarSpec("street",  "Street Tuner",  "NPC traffic",                0,    false, 52, 30, 1.00f, 4.1f, 1.80f, 0.37f),
             new CarSpec("hatch",   "Rally Hatch",   "NPC traffic",                0,    false, 50, 36, 1.30f, 3.9f, 1.82f, 0.40f),
@@ -83,8 +87,8 @@ namespace RunakRC
         public static int suit = 0, suits = 1, orbs = 0, story = 0;
         public static int[] hup = new int[4];
         public static int hero = 0, coins = 300, gems = 5, sel = 0, owned = 1, missions = 0, races = 0, wins = 0;
-        public static int[] paint = new int[8];
-        static int[] up = new int[24];
+        public static int[] paint = new int[12];
+        static int[] up = new int[36];
         public static string daily = "";
         public static int[] stars = new int[15];
         public static float[] bestLap = new float[3];
@@ -108,7 +112,7 @@ namespace RunakRC
             races = PlayerPrefs.GetInt("races", 0);
             wins = PlayerPrefs.GetInt("wins", 0);
             daily = PlayerPrefs.GetString("daily", "");
-            for (int i = 0; i < 8; i++) paint[i] = PlayerPrefs.GetInt("paint" + i, (i * 3) % Pal.Paints.Length);
+            for (int i = 0; i < paint.Length; i++) paint[i] = PlayerPrefs.GetInt("paint" + i, (i * 3) % Pal.Paints.Length);
             for (int i = 0; i < up.Length; i++) up[i] = PlayerPrefs.GetInt("up" + i, 0);
             for (int i = 0; i < stars.Length; i++) stars[i] = PlayerPrefs.GetInt("star" + i, 0);
             for (int i = 0; i < bestLap.Length; i++) bestLap[i] = PlayerPrefs.GetFloat("lap" + i, 0f);
@@ -129,7 +133,7 @@ namespace RunakRC
             PlayerPrefs.SetInt("races", races);
             PlayerPrefs.SetInt("wins", wins);
             PlayerPrefs.SetString("daily", daily);
-            for (int i = 0; i < 8; i++) PlayerPrefs.SetInt("paint" + i, paint[i]);
+            for (int i = 0; i < paint.Length; i++) PlayerPrefs.SetInt("paint" + i, paint[i]);
             for (int i = 0; i < up.Length; i++) PlayerPrefs.SetInt("up" + i, up[i]);
             for (int i = 0; i < stars.Length; i++) PlayerPrefs.SetInt("star" + i, stars[i]);
             for (int i = 0; i < bestLap.Length; i++) PlayerPrefs.SetFloat("lap" + i, bestLap[i]);

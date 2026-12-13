@@ -13,7 +13,7 @@ Nothing here can run inside the cloud sandbox I (Claude) work in: these tools ne
 1. Open `unity/` in Unity 2022.3, add Unity-MCP (not added to `manifest.json` on purpose, so CI builds stay unchanged).
 2. Run `RunakRC > Prepare Project`, then let the agent fix compile errors (the code was never compiled).
 3. Generate assets, name them to match what the game loads:
-   - Cars: `Assets/Models/Cars/<id>.glb|fbx` for the 5 drivable SPORT cars: coupe, muscle, roadster, hyper, apex (NPC-only traffic cars: street, hatch, phantom; the CC0 traffic vehicles also work)
+   - Cars: `Assets/Models/Cars/<id>.glb|fbx` for the 9 drivable SPORT cars: coupe, muscle, roadster, hyper, apex, nova, specter, vortex, inferno (NPC-only traffic cars: street, hatch, phantom; the CC0 traffic vehicles also work)
    - Characters: `Assets/Models/Characters/male.fbx`, `female.fbx`, `hero_<name>.fbx`, `NPC/npc_*.fbx` (Humanoid-rigged)
    - Animations: `Assets/Models/Animations/*.fbx` (names containing idle, walk, run, jump, fall, slash, dash, swing, glide, climb, hit, punch)
    - Weapon: `Assets/Models/Weapons/katana.fbx`
