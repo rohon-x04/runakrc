@@ -22,3 +22,10 @@ Nothing here can run inside the cloud sandbox I (Claude) work in: these tools ne
 
 ## Prompt to give your agent (with Unity-MCP connected)
 "Open the RunakRC Unity project. Compile and fix all errors. Run RunakRC > Setup Imported Assets. For each car id in Core.cs generate a realistic car model (GameFactory-3A / Meshy), save it to Assets/Models/Cars/<id>.glb, set yaw if it faces the wrong way, enter Play Mode, screenshot the garage and the open world, and report what looks wrong."
+
+## Real-vehicle GLBs with the Car Image plugin (best fit for "real-life cars")
+The Car Image plugin (skill `car-3d`) makes a textured GLB of a real make/model/year in any paint colour, and is meant for game assets. The flow is: look the vehicle up (free), confirm the credit price (about 100 credits per model, free again for the same car and colour), create it, wait, download the GLB.
+1. Connect the Car Image MCP server (it was not connected in the session I worked in, so I could not call it).
+2. Pick one real car per slot, for example a real coupe for `coupe`, a real hypercar for `apex`, and so on; save each file as `Assets/Models/Cars/<id>.glb` (ids in the list above).
+3. Run `RunakRC > Setup Imported Assets`.
+4. Before publishing, read the plugin's licence terms (the `car-image-support` skill answers commercial-licence questions). Real brand cars in a public game may also need trademark clearance, so keep the original-design Meshy cars as a fallback.
