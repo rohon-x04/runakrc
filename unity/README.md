@@ -69,3 +69,5 @@ Status: untested (no Unity in the build sandbox). Please send any Console errors
 - **Kiosks**: gear shop, hair salon (40 coins, recolours hair), four train stations (fast travel, 20 coins). Walk up and tap the SHOP button.
 - **Off-road**: the hills around the city have stunt ramps; ride or fly there.
 - Rides are simple built-in shapes, not photoreal models.
+
+- **Minimap** (top right in the Open World): you in the middle, camera forward is up. Red = crime/enemies, green = delivery mission, orange/pink/blue = gear shop/salon/train stations, small cyan = orbs.

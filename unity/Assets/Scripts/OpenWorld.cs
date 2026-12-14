@@ -450,6 +450,7 @@ namespace RunakRC
             actLbl = act.GetComponentInChildren<Text>();
             UI.Btn(u, "MENU", UI.V(0.90f, 0.90f), UI.V(0.99f, 0.99f), new Color(0, 0, 0, 0.5f), () => g.Go(new MenuMode()), 28);
             UI.Btn(u, "RESET", UI.V(0.80f, 0.90f), UI.V(0.89f, 0.99f), new Color(0, 0, 0, 0.5f), ResetCar, 28);
+            BuildMinimap(u);
         }
 
         void Say(string s, float d) { banner.text = s; bannerT = d; }
@@ -547,6 +548,7 @@ namespace RunakRC
             UpdateOrbs(dt);
             TickWanted(dt);
             UpdateSpots(dt);
+            UpdateMinimap();
             TickHero(dt);
 
             if (Mathf.Abs(me.fwdSpeed) < 1.5f && me.input.throttle > 0.5f) stuck += dt; else stuck = 0;

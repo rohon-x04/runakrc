@@ -308,5 +308,64 @@ namespace RunakRC
                 if (nearSpot != null) shopLbl.text = nearSpot.name;
             }
         }
+
+        // ------------------------------------------------------------ minimap / radar
+        RectTransform mapBox;
+        List<Image> mapDots = new List<Image>();
+        int mapUsed;
+        const float MapRange = 160f, MapPx = 110f;
+
+        void BuildMinimap(Transform u)
+        {
+            RectTransform bg = UI.Rect(u, "Minimap", new Vector2(0.985f, 0.885f), new Vector2(0.985f, 0.885f));
+            bg.pivot = new Vector2(1f, 1f);
+            bg.sizeDelta = new Vector2(MapPx * 2f, MapPx * 2f);
+            Image im = bg.gameObject.AddComponent<Image>();
+            im.color = new Color(0.02f, 0.05f, 0.1f, 0.55f);
+            im.raycastTarget = false;
+            mapBox = UI.Rect(bg, "Dots", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            // centre mark (you)
+            Image me2 = UI.Panel(bg, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Color.white, "You");
+            me2.rectTransform.sizeDelta = new Vector2(12f, 12f);
+            me2.rectTransform.localRotation = Quaternion.Euler(0, 0, 45f);
+            me2.raycastTarget = false;
+        }
+
+        void MapDot(Vector3 world, Color c, float size, bool clamp)
+        {
+            if (mapBox == null) return;
+            Vector3 d = world - ActorPos; d.y = 0;
+            float yaw = g.cam != null ? g.cam.transform.eulerAngles.y : 0f;
+            Vector3 l = Quaternion.Euler(0, -yaw, 0) * d;      // camera forward = up on the map
+            Vector2 p = new Vector2(l.x, l.z) * (MapPx / MapRange);
+            float m = p.magnitude;
+            if (m > MapPx - 6f) { if (!clamp) return; p = p / m * (MapPx - 6f); }
+            Image im;
+            if (mapUsed < mapDots.Count) im = mapDots[mapUsed];
+            else
+            {
+                im = UI.Panel(mapBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Color.white, "Dot");
+                im.raycastTarget = false;
+                mapDots.Add(im);
+            }
+            mapUsed++;
+            im.gameObject.SetActive(true);
+            im.color = c;
+            im.rectTransform.sizeDelta = new Vector2(size, size);
+            im.rectTransform.anchoredPosition = p;
+        }
+
+        void UpdateMinimap()
+        {
+            if (mapBox == null) return;
+            mapUsed = 0;
+            foreach (Spot s in spots) MapDot(s.pos, s.kind == 0 ? new Color(1f, 0.6f, 0.1f) : (s.kind == 1 ? new Color(1f, 0.4f, 0.8f) : new Color(0.3f, 0.8f, 1f)), 10f, false);
+            if (orbT != null)
+                for (int k = 0; k < orbT.Length; k++) if (!orbGot[k]) MapDot(orbT[k].position, new Color(0.4f, 1f, 0.9f), 5f, false);
+            foreach (Enemy e in Hostiles()) if (e != null && e.Alive) MapDot(e.transform.position, new Color(1f, 0.2f, 0.2f), 8f, false);
+            if (mState != 0) MapDot(mTarget, new Color(0.3f, 1f, 0.4f), 13f, true);
+            if (cState != 0) MapDot(cPos, new Color(1f, 0.15f, 0.15f), 15f, true);
+            for (int i = mapUsed; i < mapDots.Count; i++) mapDots[i].gameObject.SetActive(false);
+        }
     }
 }
