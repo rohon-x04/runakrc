@@ -9,10 +9,15 @@ namespace RunakRC
         public const float Size = 1600f;
         public const float Half = Size / 2f;
         const float MaxH = 55f;
+        /// <summary>Lake east of the city: the terrain is carved to its lowest level and a water disk covers it.</summary>
+        public static Vector2 LakeC = new Vector2(600f, 0f);
+        public const float LakeR = 85f, WaterY = 1.0f;
+        public static bool InLake(float x, float z) { return Vector2.Distance(new Vector2(x, z), LakeC) < LakeR + 15f; }
 
         public static Terrain Build(Transform parent, float cityHalf, System.Random rnd, PhysicMaterial pm)
         {
             int res = 257;
+            LakeC = new Vector2(cityHalf + 250f, 0f);
             TerrainData td = new TerrainData();
             td.heightmapResolution = res;
             td.size = new Vector3(Size, MaxH, Size);
@@ -27,6 +32,8 @@ namespace RunakRC
                     float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(d / 220f));
                     float n = Mathf.PerlinNoise(x * 0.004f + 50f, z * 0.004f + 50f) * 0.7f + Mathf.PerlinNoise(x * 0.015f, z * 0.015f) * 0.3f;
                     hs[j, i] = t * (0.12f + 0.88f * n) * 0.75f;
+                    float ld = Vector2.Distance(new Vector2(x, z), LakeC);
+                    if (ld < LakeR + 45f) hs[j, i] = Mathf.Lerp(0f, hs[j, i], Mathf.SmoothStep(0f, 1f, (ld - LakeR) / 45f));
                 }
             }
             td.SetHeights(0, 0, hs);
@@ -89,7 +96,7 @@ namespace RunakRC
                 tries++;
                 float x = ((float)rnd.NextDouble() - 0.5f) * (Size - 40f);
                 float z = ((float)rnd.NextDouble() - 0.5f) * (Size - 40f);
-                if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) < cityHalf + 12f) continue;
+                if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) < cityHalf + 12f || InLake(x, z)) continue;
                 float y = terrain.SampleHeight(new Vector3(x, 0, z));
                 Vector3 p = new Vector3(x, y, z);
                 float s = Mathf.Lerp(0.8f, 2.0f, (float)rnd.NextDouble());
@@ -123,7 +130,7 @@ namespace RunakRC
             {
                 float x = ((float)rnd.NextDouble() - 0.5f) * (Size - 40f);
                 float z = ((float)rnd.NextDouble() - 0.5f) * (Size - 40f);
-                if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) < cityHalf + 12f) continue;
+                if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) < cityHalf + 12f || InLake(x, z)) continue;
                 float s = Mathf.Lerp(1f, 4f, (float)rnd.NextDouble());
                 float y = terrain.SampleHeight(new Vector3(x, 0, z));
                 GameObject r = Prim.Make(PrimitiveType.Sphere, root, new Vector3(x, y + 0.3f * s, z), new Vector3(2f * s, 1.3f * s, 1.7f * s), rock, false, "Rock");

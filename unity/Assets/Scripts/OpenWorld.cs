@@ -549,6 +549,7 @@ namespace RunakRC
             TickWanted(dt);
             UpdateSpots(dt);
             UpdateMinimap();
+            TickWorld3();
             TickHero(dt);
 
             if (Mathf.Abs(me.fwdSpeed) < 1.5f && me.input.throttle > 0.5f) stuck += dt; else stuck = 0;

@@ -59,6 +59,7 @@ namespace RunakRC
                     l.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
             // kiosks: gear shop, hair salon, four train stations
+            BuildWorld3(t);
             AddSpot(t, "GEAR SHOP", new Vector3(9f, 0f, 9f), 0, new Color(1f, 0.6f, 0.1f));
             AddSpot(t, "HAIR SALON", new Vector3(-P + 9f, 0f, P + 9f), 1, new Color(1f, 0.4f, 0.8f));
             AddSpot(t, "STATION CHINATOWN", new Vector3(2 * P + 9f, 0f, -2 * P + 9f), 2, new Color(0.3f, 0.8f, 1f));
@@ -80,11 +81,15 @@ namespace RunakRC
             }
         }
 
-        void AddSpot(Transform t, string name, Vector3 pos, int kind, Color c)
+        void AddSpot(Transform t, string name, Vector3 pos, int kind, Color c, bool kiosk = true)
         {
-            Prim.Make(PrimitiveType.Cube, t, pos + Vector3.up * 1.5f, new Vector3(2.2f, 3f, 2.2f), Mats.Lit(c * 0.8f, 0.3f, 0.2f), true, "Kiosk");
-            GameObject b = Prim.Make(PrimitiveType.Cylinder, t, pos + Vector3.up * 16f, new Vector3(2.5f, 16f, 2.5f), Mats.Glow(new Color(c.r, c.g, c.b, 0.35f)), false, "KioskBeam");
-            b.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (kiosk)
+            {
+                Prim.Make(PrimitiveType.Cube, t, pos + Vector3.up * 1.5f, new Vector3(2.2f, 3f, 2.2f), Mats.Lit(c * 0.8f, 0.3f, 0.2f), true, "Kiosk");
+                GameObject b = Prim.Make(PrimitiveType.Cylinder, t, pos + Vector3.up * 16f, new Vector3(2.5f, 16f, 2.5f), Mats.Glow(new Color(c.r, c.g, c.b, 0.35f)), false, "KioskBeam");
+                b.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            else Prim.Make(PrimitiveType.Cylinder, t, pos + Vector3.up * 0.05f, new Vector3(2.2f, 0.05f, 2.2f), Mats.Glow(new Color(c.r, c.g, c.b, 0.6f)), false, "SpotRing");
             GameObject lg = new GameObject("Label");
             lg.transform.SetParent(t, false);
             lg.transform.position = pos + Vector3.up * 4.2f;
@@ -120,9 +125,19 @@ namespace RunakRC
         void OpenSpot()
         {
             if (nearSpot == null) return;
-            if (nearSpot.kind == 0) ShowRides(true);
-            else if (nearSpot.kind == 1) ShowSalon();
-            else ShowStations();
+            switch (nearSpot.kind)
+            {
+                case 0: ShowRides(true); break;
+                case 1: ShowSalon(); break;
+                case 2: ShowStations(); break;
+                case 3: TalkTo(nearSpot); break;
+                case 4: returnPos = nearSpot.pos + new Vector3(3f, 0.3f, 3f); Teleport(HomeC + new Vector3(0, 0.3f, -4f)); Say("HOME", 1f); break;
+                case 5: returnPos = nearSpot.pos + new Vector3(3f, 0.3f, -3f); Teleport(BarC + new Vector3(0, 0.3f, -4f)); Say("BAR", 1f); break;
+                case 6: Teleport(returnPos != Vector3.zero ? returnPos : new Vector3(0f, 0.5f, 12f)); break;
+                case 7: EatAtStall(); break;
+                case 8: DecorateRoom(); break;
+                default: Say("THE CROWD LOVES YOU!", 1.5f); break;
+            }
         }
 
         void ShowRides(bool shop)
@@ -131,10 +146,10 @@ namespace RunakRC
             for (int i = 0; i < Ride.Names.Length; i++)
             {
                 int k = i;
-                int col = i % 2, row = i / 2;
+                int col = i % 3, row = i / 3;
                 bool own = (Save.rides & (1 << i)) != 0;
                 string lbl = Ride.Names[i] + "\n" + (own ? "TAP TO RIDE" : (shop ? "BUY " + Ride.Price[i] : "BUY AT GEAR SHOP"));
-                UI.Btn(m, lbl, UI.V(0.1f + col * 0.41f, 0.62f - row * 0.2f), UI.V(0.49f + col * 0.41f, 0.78f - row * 0.2f), own ? new Color(0.2f, 0.55f, 0.35f) : new Color(0.35f, 0.25f, 0.5f), () =>
+                UI.Btn(m, lbl, UI.V(0.1f + col * 0.27f, 0.62f - row * 0.2f), UI.V(0.35f + col * 0.27f, 0.78f - row * 0.2f), own ? new Color(0.2f, 0.55f, 0.35f) : new Color(0.35f, 0.25f, 0.5f), () =>
                 {
                     if ((Save.rides & (1 << k)) != 0) { CloseModal(); StartRide(k); return; }
                     if (!shop) { Say("BUY IT AT THE GEAR SHOP", 1.2f); return; }
@@ -189,7 +204,15 @@ namespace RunakRC
         void StartRide(int type)
         {
             if (riding || !onFoot || hero.Dead) return;
-            Vector3 p = hero.transform.position + hero.transform.forward * 2.5f + Vector3.up * (type >= 4 ? 2f : 0.2f);
+            Vector3 p = hero.transform.position + hero.transform.forward * 2.5f + Vector3.up * (type == 4 || type == 5 ? 2f : 0.2f);
+            if (type == 6)
+            {
+                // boats start at the lake shore
+                Vector2 d2 = new Vector2(hero.transform.position.x, hero.transform.position.z) - Jungle.LakeC;
+                if (d2.magnitude > Jungle.LakeR + 60f) { Say("BOATS START AT THE LAKE (EAST OF THE CITY)", 2.2f); return; }
+                d2 = d2.sqrMagnitude < 1f ? Vector2.left : d2.normalized;
+                p = new Vector3(Jungle.LakeC.x + d2.x * (Jungle.LakeR - 10f), Jungle.WaterY, Jungle.LakeC.y + d2.y * (Jungle.LakeR - 10f));
+            }
             ride = Ride.Make(root.transform, type, p, hero.transform.eulerAngles.y);
             ride.onFire = RideFire;
             riding = true;
@@ -203,6 +226,14 @@ namespace RunakRC
         {
             if (!riding) return;
             Vector3 p = ride.transform.position + ride.transform.right * 2.5f + Vector3.up * 0.4f;
+            if (ride.type == 6)
+            {
+                Vector2 dd = new Vector2(ride.transform.position.x, ride.transform.position.z) - Jungle.LakeC;
+                dd = dd.sqrMagnitude < 1f ? Vector2.left : dd.normalized;
+                Vector3 sh = new Vector3(Jungle.LakeC.x + dd.x * (Jungle.LakeR + 8f), 0f, Jungle.LakeC.y + dd.y * (Jungle.LakeR + 8f));
+                sh.y = (terrain != null ? terrain.SampleHeight(sh) : 0f) + 0.6f;
+                p = sh;
+            }
             Object.Destroy(ride.gameObject); ride = null; riding = false;
             hero.cc.enabled = false; hero.transform.position = p; hero.cc.enabled = true;
             hero.gameObject.SetActive(true);

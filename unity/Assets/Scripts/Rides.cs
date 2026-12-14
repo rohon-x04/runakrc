@@ -5,13 +5,13 @@ namespace RunakRC
     /// <summary>Simple kinematic rides for the open world: skateboard, BMX, motorbike, tank, helicopter, plane.</summary>
     public class Ride : MonoBehaviour
     {
-        public static readonly string[] Names = { "SKATEBOARD", "BMX", "MOTORBIKE", "TANK", "HELICOPTER", "PLANE" };
-        public static readonly int[] Price = { 0, 200, 600, 1500, 2500, 3500 };
-        static readonly float[] Top = { 11f, 15f, 36f, 13f, 38f, 60f };
+        public static readonly string[] Names = { "SKATEBOARD", "BMX", "MOTORBIKE", "TANK", "HELICOPTER", "PLANE", "BOAT" };
+        public static readonly int[] Price = { 0, 200, 600, 1500, 2500, 3500, 800 };
+        static readonly float[] Top = { 11f, 15f, 36f, 13f, 38f, 60f, 18f };
         public int type; public float yaw, speed, vy;
         public System.Action<Vector3, Vector3, int> onFire;
         bool air; float cd, rise; Transform rotor, lean;
-        public bool Flying { get { return type >= 4; } }
+        public bool Flying { get { return type == 4 || type == 5; } }
 
         public static Ride Make(Transform parent, int type, Vector3 pos, float yaw)
         {
@@ -39,8 +39,8 @@ namespace RunakRC
             P(PrimitiveType.Sphere, new Vector3(0, y + 0.75f, 0), new Vector3(0.28f, 0.28f, 0.28f), new Color(0.95f, 0.8f, 0.7f), "RiderHead");
         }
 
-        static readonly string[] Ids = { "skate", "bmx", "bike", "tank", "heli", "plane" };
-        static readonly float[] Len = { 1.6f, 1.8f, 2.2f, 6.5f, 9f, 9f };
+        static readonly string[] Ids = { "skate", "bmx", "bike", "tank", "heli", "plane", "boat" };
+        static readonly float[] Len = { 1.6f, 1.8f, 2.2f, 6.5f, 9f, 9f, 5.5f };
 
         void Build()
         {
@@ -86,6 +86,12 @@ namespace RunakRC
                     P(PrimitiveType.Cube, new Vector3(0, 0.35f, 0), new Vector3(1.4f, 0.1f, 0.1f), dark, "Skid");
                     GameObject rg = P(PrimitiveType.Cube, new Vector3(0, 2.3f, 0), new Vector3(7f, 0.05f, 0.3f), dark, "Rotor");
                     rotor = rg.transform; break;
+                case 6:
+                    P(PrimitiveType.Cube, new Vector3(0, 0.3f, 0), new Vector3(1.8f, 0.6f, 4.8f), new Color(0.85f, 0.85f, 0.9f), "Hull");
+                    P(PrimitiveType.Cube, new Vector3(0, 0.35f, 2.6f), new Vector3(1.0f, 0.5f, 0.9f), new Color(0.85f, 0.85f, 0.9f), "Bow").transform.rotation = Quaternion.Euler(0, 45, 0);
+                    P(PrimitiveType.Cube, new Vector3(0, 0.95f, -0.4f), new Vector3(1.3f, 0.7f, 1.5f), new Color(0.15f, 0.4f, 0.75f), "Cabin");
+                    P(PrimitiveType.Cube, new Vector3(0, 1.35f, -0.4f), new Vector3(1.4f, 0.08f, 1.6f), dark, "Roof");
+                    Rider(1.1f); break;
                 default:
                     P(PrimitiveType.Capsule, new Vector3(0, 1f, 0), new Vector3(1.1f, 2.2f, 1.1f), new Color(0.85f, 0.85f, 0.9f), "Fuselage").transform.rotation = Quaternion.Euler(90, 0, 0);
                     P(PrimitiveType.Cube, new Vector3(0, 1f, 0.3f), new Vector3(7f, 0.12f, 1.4f), new Color(0.75f, 0.1f, 0.1f), "Wing");
@@ -149,8 +155,15 @@ namespace RunakRC
             else
             {
                 float gy = GroundY(pos, Mathf.Max(pos.y, 0f) + 3f);
-                if (up && !air && type != 3) { air = true; vy = 7.5f; }
-                if (!air)
+                if (type == 6)
+                {
+                    // boats stay on the lake: shore ahead stops them
+                    if (gy > Jungle.WaterY + 0.15f) { pos = transform.position; speed = -speed * 0.25f; gy = GroundY(pos, Mathf.Max(pos.y, 0f) + 3f); }
+                    pos.y = Jungle.WaterY; vy = 0f; air = false;
+                    gy = -1000f;
+                }
+                if (up && !air && type != 3 && type != 6) { air = true; vy = 7.5f; }
+                if (!air && type != 6)
                 {
                     if (gy < pos.y - 0.4f && Mathf.Abs(speed) > 8f) { air = true; vy = Mathf.Clamp(rise, 0f, 10f); }
                     else { rise = Mathf.Max(0f, (gy - pos.y) / Mathf.Max(0.001f, dt)); pos.y = gy; }

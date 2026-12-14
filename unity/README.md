@@ -71,3 +71,10 @@ Status: untested (no Unity in the build sandbox). Please send any Console errors
 - Rides are simple built-in shapes, not photoreal models.
 
 - **Minimap** (top right in the Open World): you in the middle, camera forward is up. Red = crime/enemies, green = delivery mission, orange/pink/blue = gear shop/salon/train stations, small cyan = orbs.
+
+## City life, lake, story, interiors
+- **Festival plaza** south of the city: live stage with dancing performers and a crowd, four food stalls with steam. FOOD STALL kiosk: 20 coins refills HP and power.
+- **Lake** east of the city (also on the minimap area): buy the BOAT at the gear shop (800 coins); it only starts near the lake and stays on the water.
+- **Story contacts** (Misaki, Kaito, Rei kiosks): anime-style dialogue boxes, then a new story crime starts. A short intro dialogue plays on your first walk in the city.
+- **Home** and **Bar** (kiosks in the city): walk in to a furnished apartment (DECORATE ROOM recolours the walls for 100 coins) or a neon bar with a bartender. LEAVE kiosk brings you back.
+- Inspired by a video of an anime open-world game, not copied from it.
