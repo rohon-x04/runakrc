@@ -39,8 +39,22 @@ namespace RunakRC
             P(PrimitiveType.Sphere, new Vector3(0, y + 0.75f, 0), new Vector3(0.28f, 0.28f, 0.28f), new Color(0.95f, 0.8f, 0.7f), "RiderHead");
         }
 
+        static readonly string[] Ids = { "skate", "bmx", "bike", "tank", "heli", "plane" };
+        static readonly float[] Len = { 1.6f, 1.8f, 2.2f, 6.5f, 9f, 9f };
+
         void Build()
         {
+            // a real model in Resources/Rides/<id> (see unity/MESHY.md) replaces the built-in shapes
+            GameObject pf = Resources.Load<GameObject>("Rides/" + Ids[type]);
+            if (pf != null)
+            {
+                GameObject inst = Object.Instantiate(pf, lean);
+                Buildings.Strip(inst);
+                inst.transform.localPosition = Vector3.zero;
+                inst.transform.localRotation = Quaternion.identity;
+                Buildings.FitLength(inst, Len[type]);
+                return;
+            }
             Color dark = new Color(0.08f, 0.08f, 0.1f);
             switch (type)
             {

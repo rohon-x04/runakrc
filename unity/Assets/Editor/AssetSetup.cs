@@ -149,6 +149,7 @@ namespace RunakRC.EditorTools
                     else Wrap(path, "Assets/Resources/Characters/hero_" + g.name + ".prefab");   // extra playable heroes
                 }
             WrapFolder("Assets/Models/Animals", "Assets/Resources/Animals");
+            WrapFolder("Assets/Models/Rides", "Assets/Resources/Rides");
             if (Directory.Exists("Assets/Models/Weapons"))
                 foreach (string f in Directory.GetFiles("Assets/Models/Weapons", "*.*", SearchOption.AllDirectories))
                 {

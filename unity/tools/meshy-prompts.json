@@ -1,0 +1,216 @@
+{
+ "note": "Prompts avoid brand names so the results are 'real-life inspired', not copies. polycount = mobile budget (remesh target).",
+ "items": [
+  {
+   "target": "Assets/Models/Cars/coupe.glb",
+   "name": "Drift Coupe",
+   "kind": "car",
+   "prompt": "Low rear-wheel-drive Japanese-style sports coupe with wide fenders, pop-up style aggressive bumper and a small ducktail spoiler, realistic game-ready car, full body, no driver, four wheels on the ground, side three-quarter view proportions, PBR materials",
+   "polycount": 20000
+  },
+  {
+   "target": "Assets/Models/Cars/muscle.glb",
+   "name": "Muscle GT",
+   "kind": "car",
+   "prompt": "American-style V8 muscle coupe with a long hood, hood scoop, fastback roof and wide rear tyres, realistic game-ready car, full body, no driver, four wheels on the ground, side three-quarter view proportions, PBR materials",
+   "polycount": 20000
+  },
+  {
+   "target": "Assets/Models/Cars/roadster.glb",
+   "name": "Roadster S",
+   "kind": "car",
+   "prompt": "Compact two-seat open-top roadster, short overhangs, round headlights, sporty alloy wheels, realistic game-ready car, full body, no driver, four wheels on the ground, side three-quarter view proportions, PBR materials",
+   "polycount": 20000
+  },
+  {
+   "target": "Assets/Models/Cars/hyper.glb",
+   "name": "Hyper Concept",
+   "kind": "car",
+   "prompt": "Sleek mid-engine hypercar concept with scissor-style low nose, big rear diffuser and aerodynamic wing, realistic game-ready car, full body, no driver, four wheels on the ground, side three-quarter view proportions, PBR materials",
+   "polycount": 20000
+  },
+  {
+   "target": "Assets/Models/Cars/apex.glb",
+   "name": "Apex Zero",
+   "kind": "car",
+   "prompt": "Ultimate track hypercar, extremely low and wide, carbon fibre body, huge rear wing, aggressive front splitter, LED light strips, realistic game-ready car, full body, no driver, four wheels on the ground, side three-quarter view proportions, PBR materials",
+   "polycount": 20000
+  },
+  {
+   "target": "Assets/Models/Cars/nova.glb",
+   "name": "Nova GT",
+   "kind": "car",
+   "prompt": "Elegant grand-touring supercar with a sweeping body, mid-engine, glossy deep blue paint, realistic game-ready car, full body, no driver, four wheels on the ground, side three-quarter view proportions, PBR materials",
+   "polycount": 20000
+  },
+  {
+   "target": "Assets/Models/Cars/specter.glb",
+   "name": "Specter R",
+   "kind": "car",
+   "prompt": "Matte black drift-tuned supercar with wide-body kit, large wing, and neon underglow trim, realistic game-ready car, full body, no driver, four wheels on the ground, side three-quarter view proportions, PBR materials",
+   "polycount": 20000
+  },
+  {
+   "target": "Assets/Models/Cars/vortex.glb",
+   "name": "Vortex X",
+   "kind": "car",
+   "prompt": "Wedge-shaped hypercar with sharp angular body panels, vented hood and gullwing-style doors, realistic game-ready car, full body, no driver, four wheels on the ground, side three-quarter view proportions, PBR materials",
+   "polycount": 20000
+  },
+  {
+   "target": "Assets/Models/Cars/inferno.glb",
+   "name": "Inferno SV",
+   "kind": "car",
+   "prompt": "Fiery orange top-speed hypercar with long tail, aero covers on the rear wheels and a big air intake, realistic game-ready car, full body, no driver, four wheels on the ground, side three-quarter view proportions, PBR materials",
+   "polycount": 20000
+  },
+  {
+   "target": "Assets/Models/Cars/blaze.glb",
+   "name": "Blaze RS",
+   "kind": "car",
+   "prompt": "Track-day sports car with wide fenders, roof scoop, race stripes and bolt-on aero, realistic game-ready car, full body, no driver, four wheels on the ground, side three-quarter view proportions, PBR materials",
+   "polycount": 20000
+  },
+  {
+   "target": "Assets/Models/Cars/comet.glb",
+   "name": "Comet S",
+   "kind": "car",
+   "prompt": "Light, compact mid-engine sports car with a rounded body and pop-up style headlights, realistic game-ready car, full body, no driver, four wheels on the ground, side three-quarter view proportions, PBR materials",
+   "polycount": 20000
+  },
+  {
+   "target": "Assets/Models/Cars/titan.glb",
+   "name": "Titan GT",
+   "kind": "car",
+   "prompt": "Heavy front-engine grand tourer coupe with long hood, big grille and chunky wheels, realistic game-ready car, full body, no driver, four wheels on the ground, side three-quarter view proportions, PBR materials",
+   "polycount": 20000
+  },
+  {
+   "target": "Assets/Models/Cars/raptor.glb",
+   "name": "Raptor X",
+   "kind": "car",
+   "prompt": "Aggressive hypercar with many aero fins, triple-layer rear wing and a shark-nose front, realistic game-ready car, full body, no driver, four wheels on the ground, side three-quarter view proportions, PBR materials",
+   "polycount": 20000
+  },
+  {
+   "target": "Assets/Models/Cars/eclipse.glb",
+   "name": "Eclipse Z",
+   "kind": "car",
+   "prompt": "Night-run style tuned coupe with wide-body, ducktail spoiler, big exhaust and purple underglow, realistic game-ready car, full body, no driver, four wheels on the ground, side three-quarter view proportions, PBR materials",
+   "polycount": 20000
+  },
+  {
+   "target": "Assets/Models/Cars/phoenix.glb",
+   "name": "Phoenix R",
+   "kind": "car",
+   "prompt": "Flagship hypercar with flowing phoenix-wing-shaped aero, glowing red-orange accents and low profile, realistic game-ready car, full body, no driver, four wheels on the ground, side three-quarter view proportions, PBR materials",
+   "polycount": 20000
+  },
+  {
+   "target": "Assets/Models/Cars/street.glb",
+   "name": "Street Tuner",
+   "kind": "npc-car",
+   "prompt": "Small everyday hatchback-style city car, realistic game-ready car, full body, no driver, four wheels on the ground, side three-quarter view proportions, PBR materials",
+   "polycount": 8000
+  },
+  {
+   "target": "Assets/Models/Cars/hatch.glb",
+   "name": "Rally Hatch",
+   "kind": "npc-car",
+   "prompt": "Compact rally hatchback with mud flaps, realistic game-ready car, full body, no driver, four wheels on the ground, side three-quarter view proportions, PBR materials",
+   "polycount": 8000
+  },
+  {
+   "target": "Assets/Models/Cars/phantom.glb",
+   "name": "Phantom GT",
+   "kind": "npc-car",
+   "prompt": "Large luxury sedan, long and elegant, realistic game-ready car, full body, no driver, four wheels on the ground, side three-quarter view proportions, PBR materials",
+   "polycount": 8000
+  },
+  {
+   "target": "Assets/Models/Characters/male.fbx",
+   "name": "Anime hero male",
+   "kind": "character",
+   "prompt": "Anime-style young male hero in a dark sleek combat suit with a short jacket, spiky hair, standing in a neutral A-pose, full body, game character",
+   "pose": "a-pose",
+   "polycount": 15000,
+   "rig": true
+  },
+  {
+   "target": "Assets/Models/Characters/female.fbx",
+   "name": "Anime hero female",
+   "kind": "character",
+   "prompt": "Anime-style young female hero in a dark sleek combat suit with a short jacket, long ponytail hair, standing in a neutral A-pose, full body, game character",
+   "pose": "a-pose",
+   "polycount": 15000,
+   "rig": true
+  },
+  {
+   "target": "Assets/Models/Characters/NPC/npc_thug.fbx",
+   "name": "Street thug",
+   "kind": "character",
+   "prompt": "Street gang thug in a hoodie and cargo pants, stocky, standing in a neutral A-pose, full body, game character",
+   "pose": "a-pose",
+   "polycount": 10000,
+   "rig": true
+  },
+  {
+   "target": "Assets/Models/Characters/NPC/npc_civilian.fbx",
+   "name": "City civilian",
+   "kind": "character",
+   "prompt": "Everyday city pedestrian in casual clothes, standing in a neutral A-pose, full body, game character",
+   "pose": "a-pose",
+   "polycount": 10000,
+   "rig": true
+  },
+  {
+   "target": "Assets/Models/Weapons/katana.glb",
+   "name": "Katana",
+   "kind": "prop",
+   "prompt": "Anime-inspired katana with a glowing cyan blade edge, black wrapped grip, ornate gold tsuba, straight horizontal orientation",
+   "polycount": 5000
+  },
+  {
+   "target": "Assets/Models/Rides/skate.glb",
+   "name": "Skateboard",
+   "kind": "ride",
+   "prompt": "Street skateboard, colourful deck, four wheels",
+   "polycount": 3000
+  },
+  {
+   "target": "Assets/Models/Rides/bmx.glb",
+   "name": "BMX bike",
+   "kind": "ride",
+   "prompt": "BMX stunt bike with pegs, no rider",
+   "polycount": 6000
+  },
+  {
+   "target": "Assets/Models/Rides/bike.glb",
+   "name": "Motorbike",
+   "kind": "ride",
+   "prompt": "Red sport motorcycle, no rider",
+   "polycount": 12000
+  },
+  {
+   "target": "Assets/Models/Rides/tank.glb",
+   "name": "Tank",
+   "kind": "ride",
+   "prompt": "Modern main battle tank, olive green, turret with long barrel",
+   "polycount": 20000
+  },
+  {
+   "target": "Assets/Models/Rides/heli.glb",
+   "name": "Helicopter",
+   "kind": "ride",
+   "prompt": "Military attack helicopter, dark grey, with rotor blades",
+   "polycount": 20000
+  },
+  {
+   "target": "Assets/Models/Rides/plane.glb",
+   "name": "Plane",
+   "kind": "ride",
+   "prompt": "Small red and white propeller sport plane",
+   "polycount": 12000
+  }
+ ]
+}
