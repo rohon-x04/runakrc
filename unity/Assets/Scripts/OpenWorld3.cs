@@ -55,14 +55,16 @@ namespace RunakRC
                 GameObject d = Models.Human(t, cl[i], new Color(0.15f, 0.12f, 0.25f), new Color(0.95f, 0.8f, 0.7f), cl[(i + 2) % 5] * 0.6f, 1f);
                 d.transform.position = sp + new Vector3(-6f + i * 3f, 1.2f, 12f);
                 d.transform.rotation = Quaternion.Euler(0, 180, 0);
-                Dancer dn = d.AddComponent<Dancer>(); dn.speed = 7f; dn.amp = 0.25f; dn.sway = 14f;
+                Dancer dn = d.AddComponent<Dancer>(); dn.speed = 7f; dn.amp = 0.15f; dn.sway = 4f;
+                d.GetComponent<PuppetRig>().loop = 7 + 13 * (i % 8);
             }
             for (int i = 0; i < 14; i++)
             {
                 GameObject d = Models.Human(t, new Color((float)rnd.NextDouble(), (float)rnd.NextDouble(), (float)rnd.NextDouble()), new Color(0.15f, 0.15f, 0.2f), new Color(0.9f, 0.75f, 0.65f), new Color(0.1f, 0.08f, 0.06f), 0.95f + (float)rnd.NextDouble() * 0.15f);
                 d.transform.position = sp + new Vector3(-9f + (i % 7) * 3f + (float)rnd.NextDouble(), 0, 3f - (i / 7) * 3f);
                 d.transform.rotation = Quaternion.Euler(0, 0, 0);
-                Dancer dn = d.AddComponent<Dancer>(); dn.speed = 5f; dn.amp = 0.1f; dn.sway = 8f;
+                Dancer dn = d.AddComponent<Dancer>(); dn.speed = 5f; dn.amp = 0.05f; dn.sway = 3f;
+                d.GetComponent<PuppetRig>().loop = (i % 2 == 0 ? 2 : 3) + 13 * (i % 8);
             }
             // food stalls with steam
             for (int i = 0; i < 4; i++)

@@ -15,6 +15,7 @@ namespace RunakRC
         Transform body;
         AnimPlayer ap; AnimationClip cIdle, cRun, cHit, cAtk;
         LineRenderer line;
+        PuppetRig rig;
         float baseY;
 
         public bool Alive { get { return !down && !tied; } }
@@ -71,6 +72,7 @@ namespace RunakRC
                 m = Models.Human(go.transform, c, new Color(0.1f, 0.1f, 0.12f), new Color(0.9f, 0.75f, 0.65f), new Color(0.08f, 0.08f, 0.08f), scale);
             }
             e.body = m != null ? m.transform : go.transform;
+            if (m != null) e.rig = m.GetComponent<PuppetRig>();
             e.baseY = pos.y;
             return e;
         }
@@ -149,11 +151,13 @@ namespace RunakRC
             if (dist > 1.9f && !guarding)
             {
                 transform.position += to.normalized * speed * dt;
+                if (rig != null) rig.walk = 1f;
                 if (ap != null && cRun != null) ap.Play(cRun, true);
             }
             else
             {
                 if (ap != null && cIdle != null) ap.Play(cIdle, true);
+                if (rig != null) rig.walk = 0f;
                 if (!guarding && atkCd <= 0f && dist < 2.4f)
                 {
                     atkCd = boss ? 1.1f : 1.5f;

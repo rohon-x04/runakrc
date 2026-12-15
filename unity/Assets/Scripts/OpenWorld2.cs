@@ -52,7 +52,7 @@ namespace RunakRC
             Prim.Make(PrimitiveType.Cube, t, new Vector3(gx + 10f, 5f, gz), new Vector3(1.4f, 10f, 1.4f), red, true, "GatePillar");
             Prim.Make(PrimitiveType.Cube, t, new Vector3(gx, 10.5f, gz), new Vector3(24f, 1.4f, 2f), red, false, "GateBeam");
             Prim.Make(PrimitiveType.Cube, t, new Vector3(gx, 12f, gz), new Vector3(16f, 1.2f, 1.6f), gold, false, "GateRoof");
-            for (float z = -3 * P + 10f; z < -P; z += 12f)
+            for (float z = -4.5f * P + 10f; z < -P; z += 12f)
                 for (int sd = -1; sd <= 1; sd += 2)
                 {
                     GameObject l = Prim.Make(PrimitiveType.Sphere, t, new Vector3(gx + sd * 10.5f, 7f, z), new Vector3(1.2f, 1.5f, 1.2f), lan, false, "Lantern");
@@ -62,10 +62,10 @@ namespace RunakRC
             BuildWorld3(t);
             AddSpot(t, "GEAR SHOP", new Vector3(9f, 0f, 9f), 0, new Color(1f, 0.6f, 0.1f));
             AddSpot(t, "HAIR SALON", new Vector3(-P + 9f, 0f, P + 9f), 1, new Color(1f, 0.4f, 0.8f));
-            AddSpot(t, "STATION CHINATOWN", new Vector3(2 * P + 9f, 0f, -2 * P + 9f), 2, new Color(0.3f, 0.8f, 1f));
-            AddSpot(t, "STATION RUSSIA", new Vector3(-2 * P + 9f, 0f, -2 * P + 9f), 2, new Color(0.3f, 0.8f, 1f));
-            AddSpot(t, "STATION MEXICO", new Vector3(-2 * P + 9f, 0f, 2 * P + 9f), 2, new Color(0.3f, 0.8f, 1f));
-            AddSpot(t, "STATION TOKYO", new Vector3(2 * P + 9f, 0f, 2 * P + 9f), 2, new Color(0.3f, 0.8f, 1f));
+            AddSpot(t, "STATION CHINATOWN", new Vector3(3 * P + 9f, 0f, -3 * P + 9f), 2, new Color(0.3f, 0.8f, 1f));
+            AddSpot(t, "STATION RUSSIA", new Vector3(-3 * P + 9f, 0f, -3 * P + 9f), 2, new Color(0.3f, 0.8f, 1f));
+            AddSpot(t, "STATION MEXICO", new Vector3(-3 * P + 9f, 0f, 3 * P + 9f), 2, new Color(0.3f, 0.8f, 1f));
+            AddSpot(t, "STATION TOKYO", new Vector3(3 * P + 9f, 0f, 3 * P + 9f), 2, new Color(0.3f, 0.8f, 1f));
             // off-road stunt ramps on the hills around the city
             Material ramp = Mats.Lit(new Color(0.55f, 0.4f, 0.2f), 0.1f, 0f);
             float ext = H * P + RW;

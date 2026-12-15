@@ -7,7 +7,7 @@ namespace RunakRC
     public partial class OpenWorldMode : Mode
     {
         const float P = 110f, RW = 22f;
-        const int H = 3;
+        const int H = 5;   // city is (2H) x (2H) blocks
 
         class Traffic { public Transform t; public Vector3 heading; public float speed, target, wait, ignore; public int lastKey = -1; public bool getaway; }
         class Ped
@@ -75,12 +75,12 @@ namespace RunakRC
             SpawnPlayer();
             SpawnHero();
             trafficPrefabs = Resources.LoadAll<GameObject>("Traffic");
-            SpawnTraffic(22);
+            SpawnTraffic(40);
             LoadNpcAssets();
-            SpawnPeds(60);
-            SpawnAnimals(36);
-            SpawnCoins(110);
-            SpawnOrbs(40);
+            SpawnPeds(90);
+            SpawnAnimals(60);
+            SpawnCoins(220);
+            SpawnOrbs(80);
             BuildExtras();
             BuildHud();
             NewMission();
@@ -631,21 +631,21 @@ namespace RunakRC
         void ShowEmotes(int page)
         {
             if (emotePanel != null) Object.Destroy(emotePanel);
-            AnimationClip[] all = hero.emotes;
+            int total = hero.EmoteCount;
             emotePanel = UI.Panel(g.ui.transform, UI.V(0.15f, 0.12f), UI.V(0.85f, 0.88f), new Color(0, 0, 0, 0.85f), "Emotes").gameObject;
             Transform p = emotePanel.transform;
-            int per = 12, pages = Mathf.Max(1, Mathf.CeilToInt(all.Length / (float)per));
+            int per = 12, pages = Mathf.Max(1, Mathf.CeilToInt(total / (float)per));
             emotePage = Mathf.Clamp(page, 0, pages - 1);
-            UI.Label(p, "EMOTES  " + (emotePage + 1) + "/" + pages + "   (" + all.Length + " animations)", 40, TextAnchor.MiddleCenter, UI.V(0.05f, 0.88f), UI.V(0.95f, 0.99f), Pal.Cyan);
-            if (all.Length == 0) UI.Label(p, "No animations yet.\nImport Mixamo FBX into Assets/Resources/Animations.", 34, TextAnchor.MiddleCenter, UI.V(0.05f, 0.3f), UI.V(0.95f, 0.8f), Color.white);
+            UI.Label(p, "EMOTES  " + (emotePage + 1) + "/" + pages + "   (" + total + " animations)", 40, TextAnchor.MiddleCenter, UI.V(0.05f, 0.88f), UI.V(0.95f, 0.99f), Pal.Cyan);
+            if (total == 0) UI.Label(p, "No animations yet.\nImport Mixamo FBX into Assets/Resources/Animations.", 34, TextAnchor.MiddleCenter, UI.V(0.05f, 0.3f), UI.V(0.95f, 0.8f), Color.white);
             for (int k = 0; k < per; k++)
             {
                 int idx = emotePage * per + k;
-                if (idx >= all.Length) break;
-                AnimationClip c = all[idx];
+                if (idx >= total) break;
                 int col = k % 4, row = k / 4;
-                string n = c.name.Length > 18 ? c.name.Substring(0, 18) : c.name;
-                UI.Btn(p, n, UI.V(0.03f + col * 0.24f, 0.62f - row * 0.2f), UI.V(0.25f + col * 0.24f, 0.78f - row * 0.2f), new Color(0.3f, 0.2f, 0.6f, 0.95f), () => { hero.PlayEmote(c); Object.Destroy(emotePanel); }, 26);
+                string en = hero.EmoteName(idx);
+                string n = en.Length > 18 ? en.Substring(0, 18) : en;
+                UI.Btn(p, n, UI.V(0.03f + col * 0.24f, 0.62f - row * 0.2f), UI.V(0.25f + col * 0.24f, 0.78f - row * 0.2f), new Color(0.3f, 0.2f, 0.6f, 0.95f), () => { hero.PlayEmoteIndex(idx); Object.Destroy(emotePanel); }, 26);
             }
             UI.Btn(p, "<", UI.V(0.03f, 0.03f), UI.V(0.2f, 0.14f), new Color(0.25f, 0.25f, 0.32f), () => ShowEmotes(emotePage - 1), 40);
             UI.Btn(p, ">", UI.V(0.22f, 0.03f), UI.V(0.39f, 0.14f), new Color(0.25f, 0.25f, 0.32f), () => ShowEmotes(emotePage + 1), 40);

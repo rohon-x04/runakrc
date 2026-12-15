@@ -90,6 +90,14 @@ namespace RunakRC
         public bool run, jumpReq;
         public float camYaw;
         public AnimationClip[] emotes = new AnimationClip[0];
+        public PuppetRig rig;
+        public int EmoteCount { get { return placeholder && rig != null ? PuppetRig.Count : emotes.Length; } }
+        public string EmoteName(int i) { return placeholder && rig != null ? PuppetRig.Name(i) : (i >= 0 && i < emotes.Length ? emotes[i].name : ""); }
+        public void PlayEmoteIndex(int i)
+        {
+            if (placeholder && rig != null) rig.Play(i);
+            else if (i >= 0 && i < emotes.Length) PlayEmote(emotes[i]);
+        }
         // combat / powers
         public System.Action<Vector3, Vector3, bool> onSlash;
         public System.Action<Vector3, Vector3> onWave, onGrab;
@@ -187,6 +195,7 @@ namespace RunakRC
             {
                 if (!warned) { warned = true; Debug.LogWarning("RunakRC: no character in Assets/Resources/Characters (male.prefab / female.prefab). Using a placeholder."); }
                 h.placeholder = true;
+                h.rig = m.GetComponent<PuppetRig>();
                 bool male = which % 2 == 0;
                 GameObject m = Models.Human(root.transform,
                     male ? new Color(0.2f, 0.4f, 0.9f) : new Color(0.95f, 0.4f, 0.7f),
@@ -510,7 +519,7 @@ namespace RunakRC
 
             if (placeholder)
             {
-                model.localScale = new Vector3(1, 1f + (speed > 0.1f ? Mathf.Sin(Time.time * 12f) * 0.03f : 0f), 1);
+                if (rig != null) rig.walk = grounded ? Mathf.Clamp01(speed / 4.6f) : 0f;
                 return;
             }
             if (anim == null) return;

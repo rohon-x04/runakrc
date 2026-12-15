@@ -6,7 +6,7 @@ namespace RunakRC
     /// Resources/Trees (your Asset Store / downloaded packs) and fall back to simple built-in trees.</summary>
     public static class Jungle
     {
-        public const float Size = 1600f;
+        public const float Size = 2800f;
         public const float Half = Size / 2f;
         const float MaxH = 55f;
         /// <summary>Lake east of the city: the terrain is carved to its lowest level and a water disk covers it.</summary>
@@ -16,7 +16,7 @@ namespace RunakRC
 
         public static Terrain Build(Transform parent, float cityHalf, System.Random rnd, PhysicMaterial pm)
         {
-            int res = 257;
+            int res = 513;
             LakeC = new Vector2(cityHalf + 250f, 0f);
             TerrainData td = new TerrainData();
             td.heightmapResolution = res;
@@ -89,7 +89,7 @@ namespace RunakRC
                 Mats.Lit(new Color(0.08f, 0.3f, 0.14f), 0.2f, 0f)
             };
             Material rock = Mats.Lit(new Color(0.4f, 0.4f, 0.38f), 0.1f, 0f);
-            int count = treePrefabs.Length > 0 ? 500 : 700;
+            int count = treePrefabs.Length > 0 ? 1500 : 2100;
             int placed = 0, tries = 0;
             while (placed < count && tries < count * 6)
             {
@@ -126,7 +126,7 @@ namespace RunakRC
                 }
                 placed++;
             }
-            for (int i = 0; i < 140; i++)
+            for (int i = 0; i < 400; i++)
             {
                 float x = ((float)rnd.NextDouble() - 0.5f) * (Size - 40f);
                 float z = ((float)rnd.NextDouble() - 0.5f) * (Size - 40f);

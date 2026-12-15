@@ -79,25 +79,42 @@ namespace RunakRC
                 }
         }
 
-        /// <summary>Stand-in person with torso, head, hair, arms, legs, shoes. Height about 1.8 m times scale.</summary>
+        /// <summary>Stand-in person with jointed arms, legs, head and torso (animated by PuppetRig). Height about 1.8 m times scale.</summary>
         public static GameObject Human(Transform parent, Color shirt, Color pants, Color skin, Color hair, float scale)
         {
             GameObject m = new GameObject("Placeholder");
             m.transform.SetParent(parent, false);
             Material sh = Mats.Lit(shirt, 0.2f, 0f), pa = Mats.Lit(pants, 0.2f, 0f), sk = Mats.Lit(skin, 0.2f, 0f), ha = Mats.Lit(hair, 0.3f, 0f), shoe = Mats.Lit(new Color(0.08f, 0.08f, 0.08f), 0.2f, 0f);
             float s = scale;
-            Part(PrimitiveType.Cube, m.transform, new Vector3(0, 1.2f * s, 0), new Vector3(0.5f, 0.6f, 0.26f) * s, sh, "Body");
-            Part(PrimitiveType.Sphere, m.transform, new Vector3(0, 1.72f * s, 0), new Vector3(0.26f, 0.3f, 0.28f) * s, sk, "Head");
-            Part(PrimitiveType.Sphere, m.transform, new Vector3(0, 1.8f * s, -0.03f * s), new Vector3(0.29f, 0.24f, 0.3f) * s, ha, "Hair");
-            Part(PrimitiveType.Cube, m.transform, new Vector3(0, 1.52f * s, 0), new Vector3(0.12f, 0.1f, 0.12f) * s, sk, "Neck");
-            for (int sx = -1; sx <= 1; sx += 2)
+            Transform rig = Joint(m.transform, "Rig", Vector3.zero);
+            Transform torso = Joint(rig, "Torso", new Vector3(0, 0.9f * s, 0));
+            Part(PrimitiveType.Cube, torso, new Vector3(0, 0.3f * s, 0), new Vector3(0.5f, 0.6f, 0.26f) * s, sh, "Body");
+            Transform head = Joint(torso, "Head", new Vector3(0, 0.62f * s, 0));
+            Part(PrimitiveType.Cube, head, Vector3.zero, new Vector3(0.12f, 0.1f, 0.12f) * s, sk, "Neck");
+            Part(PrimitiveType.Sphere, head, new Vector3(0, 0.2f * s, 0), new Vector3(0.26f, 0.3f, 0.28f) * s, sk, "Head");
+            Part(PrimitiveType.Sphere, head, new Vector3(0, 0.28f * s, -0.03f * s), new Vector3(0.29f, 0.24f, 0.3f) * s, ha, "Hair");
+            Transform[] arm = new Transform[2], leg = new Transform[2];
+            for (int i = 0; i < 2; i++)
             {
-                Part(PrimitiveType.Capsule, m.transform, new Vector3(sx * 0.33f * s, 1.15f * s, 0), new Vector3(0.14f, 0.32f, 0.14f) * s, sh, "Arm");
-                Part(PrimitiveType.Sphere, m.transform, new Vector3(sx * 0.33f * s, 0.78f * s, 0), new Vector3(0.12f, 0.12f, 0.12f) * s, sk, "Hand");
-                Part(PrimitiveType.Capsule, m.transform, new Vector3(sx * 0.13f * s, 0.45f * s, 0), new Vector3(0.18f, 0.42f, 0.18f) * s, pa, "Leg");
-                Part(PrimitiveType.Cube, m.transform, new Vector3(sx * 0.13f * s, 0.06f * s, 0.05f * s), new Vector3(0.18f, 0.12f, 0.3f) * s, shoe, "Shoe");
+                int sx = i == 0 ? -1 : 1;
+                arm[i] = Joint(torso, i == 0 ? "ArmL" : "ArmR", new Vector3(sx * 0.33f * s, 0.5f * s, 0));
+                Part(PrimitiveType.Capsule, arm[i], new Vector3(0, -0.25f * s, 0), new Vector3(0.14f, 0.32f, 0.14f) * s, sh, "Arm");
+                Part(PrimitiveType.Sphere, arm[i], new Vector3(0, -0.62f * s, 0), new Vector3(0.12f, 0.12f, 0.12f) * s, sk, "Hand");
+                leg[i] = Joint(rig, i == 0 ? "LegL" : "LegR", new Vector3(sx * 0.13f * s, 0.9f * s, 0));
+                Part(PrimitiveType.Capsule, leg[i], new Vector3(0, -0.45f * s, 0), new Vector3(0.18f, 0.42f, 0.18f) * s, pa, "Leg");
+                Part(PrimitiveType.Cube, leg[i], new Vector3(0, -0.84f * s, 0.05f * s), new Vector3(0.18f, 0.12f, 0.3f) * s, shoe, "Shoe");
             }
+            PuppetRig pr = m.AddComponent<PuppetRig>();
+            pr.rig = rig; pr.torso = torso; pr.head = head; pr.armL = arm[0]; pr.armR = arm[1]; pr.legL = leg[0]; pr.legR = leg[1];
             return m;
+        }
+
+        static Transform Joint(Transform parent, string name, Vector3 pos)
+        {
+            GameObject j = new GameObject(name);
+            j.transform.SetParent(parent, false);
+            j.transform.localPosition = pos;
+            return j.transform;
         }
     }
 }

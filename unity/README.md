@@ -78,3 +78,7 @@ Status: untested (no Unity in the build sandbox). Please send any Console errors
 - **Story contacts** (Misaki, Kaito, Rei kiosks): anime-style dialogue boxes, then a new story crime starts. A short intro dialogue plays on your first walk in the city.
 - **Home** and **Bar** (kiosks in the city): walk in to a furnished apartment (DECORATE ROOM recolours the walls for 100 coins) or a neon bar with a bartender. LEAVE kiosk brings you back.
 - Inspired by a video of an anime open-world game, not copied from it.
+
+## Big map and 104 built-in emotes
+- The city is now 10 x 10 blocks (was 6 x 6) on a 2800 m island with more traffic, pedestrians, animals, coins and 80 orbs. If it runs slowly on a phone, lower `H` in `OpenWorld.cs` (5 -> 4) and `Jungle.Size`.
+- Stand-in people (hero, thugs, stage dancers, crowd) now have jointed limbs with a walk cycle and **104 code-driven emotes** (13 moves x 8 styles) in the EMOTES panel. Real rigged characters use Mixamo clips instead (100+ supported, see `unity/ASSETS.md`).
